@@ -230,6 +230,12 @@ importers:
       '@kaiyangjs/export-png':
         specifier: workspace:*
         version: link:../export-png
+      '@kaiyangjs/export-svg':
+        specifier: workspace:*
+        version: link:../export-svg
+      '@kaiyangjs/layout':
+        specifier: workspace:*
+        version: link:../layout
       '@kaiyangjs/scene':
         specifier: workspace:*
         version: link:../scene

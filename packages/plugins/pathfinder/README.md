@@ -23,4 +23,4 @@ import { computeNHopNeighborhood, findKShortestPaths } from '@kaiyangjs/plugin-p
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

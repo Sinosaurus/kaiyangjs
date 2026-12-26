@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/plugin-ai-layout",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Intranet-safe AI layout plugin for Kaiyang with bidirectional data anonymization and deterministic AiLayoutPlan translation.",
   "keywords": [
     "ai-layout",
@@ -13,7 +13,7 @@
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
-  "author": "Nova CBB Team",
+  "author": "Kaiyang Contributors",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",

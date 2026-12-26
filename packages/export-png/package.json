@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/export-png",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Streaming tiled PNG exporter for large-scale Kaiyang graphs with pHYs DPI metadata and bounded memory footprint.",
   "keywords": [
     "export",
@@ -14,7 +14,7 @@
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
-  "author": "Nova CBB Team",
+  "author": "Kaiyang Contributors",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",

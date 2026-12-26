@@ -29,4 +29,4 @@ const api = engine.plugins.getApi(TACTICAL_PLOT_PLUGIN_NAME);
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

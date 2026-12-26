@@ -14,8 +14,10 @@
       "@kaiyangjs/core": ["packages/core/src/index.ts"],
       "@kaiyangjs/scene": ["packages/scene/src/index.ts"],
       "@kaiyangjs/canvas": ["packages/canvas/src/index.ts"],
+      "@kaiyangjs/layout": ["packages/layout/src/index.ts"],
       "@kaiyangjs/adapter-kit": ["packages/adapter-kit/src/index.ts"],
-      "@kaiyangjs/export-png": ["packages/export-png/src/index.ts"]
+      "@kaiyangjs/export-png": ["packages/export-png/src/index.ts"],
+      "@kaiyangjs/export-svg": ["packages/export-svg/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

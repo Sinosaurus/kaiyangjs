@@ -25,4 +25,4 @@ const engine = createTopoEngine({ theme: 'dark' });
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

@@ -42,4 +42,4 @@ To also use X6 viewport methods (`zoomToFit`, `clientToLocal`, `centerCell`, etc
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

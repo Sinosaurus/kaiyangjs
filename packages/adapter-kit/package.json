@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/adapter-kit",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Framework adapter bridge for Kaiyang providing shallow prop synchronization, controlled selection bridging, and WebGL context quota management.",
   "keywords": [
     "adapter",
@@ -13,7 +13,7 @@
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
-  "author": "Nova CBB Team",
+  "author": "Kaiyang Contributors",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",

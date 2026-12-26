@@ -17,6 +17,7 @@ const EXTERNAL_DEPS = [
   '@kaiyangjs/layout',
   '@kaiyangjs/adapter-kit',
   '@kaiyangjs/export-png',
+  '@kaiyangjs/export-svg',
 ];
 
 const CASES = [

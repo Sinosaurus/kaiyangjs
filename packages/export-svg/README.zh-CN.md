@@ -23,4 +23,4 @@ import { exportDocumentToSvg } from '@kaiyangjs/export-svg';
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

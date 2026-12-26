@@ -278,7 +278,16 @@ function emitDeclarations(pkg) {
 async function buildJs(pkg, rootConfigFile, mode) {
   const pkgAbs = resolve(ROOT_DIR, pkg.dir);
   const distDir = resolve(pkgAbs, 'dist');
+  const pkgJson = JSON.parse(readFileSync(resolve(pkgAbs, 'package.json'), 'utf8'));
   const entry = resolve(pkgAbs, 'src/index.ts');
+  const extraEntries = [];
+  for (const [subKey, target] of Object.entries(pkgJson.exports ?? {})) {
+    if (subKey === '.' || !target?.import) continue;
+    const stem = subKey.replace(/^\.\//, '');
+    const candidate = resolve(pkgAbs, 'src', `${stem}.ts`);
+    if (existsSync(candidate)) extraEntries.push(candidate);
+  }
+  const libEntry = extraEntries.length > 0 ? [entry, ...extraEntries] : entry;
 
   process.env.TOPO_BUILD_PACKAGE = pkg.name;
 
@@ -303,9 +312,9 @@ async function buildJs(pkg, rootConfigFile, mode) {
       minify: false,
       target: 'es2020',
       lib: {
-        entry,
+        entry: libEntry,
         formats: ['es'],
-        fileName: () => 'index.js',
+        fileName: (_format, entryName) => `${entryName}.js`,
       },
       [bundlerKey]: {
         // 保留 ESM 模块边界，配合 sideEffects: false 实现跨打包器（Vite/Rollup/Webpack/Rspack/esbuild）精准 tree-shaking

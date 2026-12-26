@@ -6,7 +6,7 @@ An open-source, **framework-agnostic WebGL2 / Canvas2D topology engine** built f
 
 ## Key Features
 
-- **16 Modular ESM Packages**: Pull only what you need. A minimal read-only topology requires just `@kaiyangjs/core`, `@kaiyangjs/scene`, `@kaiyangjs/adapter-kit`, and `@kaiyangjs/vue`. Layouts, pathfinding, dynamic legends, tactical plotting, Yjs collaboration, and vector/raster export are opt-in.
+- **16 Modular ESM Packages (Single-Package Install)**: Vue 3 projects only need `pnpm add @kaiyangjs/vue` (it bundles `core`, `scene`, `canvas`, `layout`, `export-png`, `export-svg`, and `adapter-kit` with subpath re-exports and full tree-shaking). Standalone canvas projects only need `pnpm add @kaiyangjs/canvas`. Domain presets, plugins, Yjs collaboration, and X6 adapter remain opt-in.
 - **Dual WebGL2 + Canvas2D Backends**: Hybrid BVH spatial indexing, 4-level semantic LOD, Macro Constellation clustering for thousands of nodes, and graceful fallback/recovery on `webglcontextlost`.
 - **Zero-DOM Headless Core**: `@kaiyangjs/core`, `@kaiyangjs/scene`, and `@kaiyangjs/layout` run cleanly in Web Workers or Node.js 20+ for offline deterministic layouts and server-side SVG export.
 - **Document & View Separation**: Keep one canonical topology graph while projecting multiple views (freeform, security zone swimlanes, subnet zones, 2.5D isometric) without corrupting manual coordinates.
@@ -18,15 +18,21 @@ An open-source, **framework-agnostic WebGL2 / Canvas2D topology engine** built f
 ### Install
 
 ```bash
-# Minimal read-only & interactive canvas
-pnpm add @kaiyangjs/core @kaiyangjs/scene @kaiyangjs/adapter-kit @kaiyangjs/vue
+# Vue 3 projects (includes core, scene, canvas, layout, export-png, export-svg, adapter-kit)
+pnpm add @kaiyangjs/vue
 
-# Optional ecosystem packages (install on demand)
-pnpm add @kaiyangjs/preset-itnet @kaiyangjs/layout \
+# Framework-agnostic Canvas / WebGL2 projects (includes core, scene, export-png)
+pnpm add @kaiyangjs/canvas
+
+# Headless Node.js / Web Worker only
+pnpm add @kaiyangjs/core
+
+# Optional domain preset & plugins (install on demand)
+pnpm add @kaiyangjs/preset-itnet \
   @kaiyangjs/plugin-pathfinder @kaiyangjs/plugin-legend-filter \
-  @kaiyangjs/plugin-minimap @kaiyangjs/plugin-tactical-plot \
-  @kaiyangjs/collab-yjs @kaiyangjs/export-svg @kaiyangjs/export-png \
-  @kaiyangjs/adapter-x6
+  @kaiyangjs/plugin-minimap @kaiyangjs/plugin-ai-layout \
+  @kaiyangjs/plugin-tactical-plot \
+  @kaiyangjs/collab-yjs @kaiyangjs/adapter-x6
 ```
 
 ### Minimal Vue 3 Example
@@ -34,8 +40,8 @@ pnpm add @kaiyangjs/preset-itnet @kaiyangjs/layout \
 ```vue
 <script setup lang="ts">
 import { shallowRef } from 'vue';
-import { VIEW_KEY_NONE, createTopoEngine, type TopoDocument } from '@kaiyangjs/core';
-import { TopoView } from '@kaiyangjs/vue';
+import { TopoView, createTopoEngine, type TopoDocument } from '@kaiyangjs/vue';
+import { VIEW_KEY_NONE } from '@kaiyangjs/vue/core';
 
 const base = createTopoEngine().getDocument();
 const doc = shallowRef<TopoDocument>({
@@ -96,4 +102,4 @@ pnpm run playground       # Start the interactive topology workbench
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

@@ -75,6 +75,19 @@ for (const relDir of PUBLISHABLE_DIRS) {
   if (!dotExport || dotExport.import !== './dist/index.js' || dotExport.types !== './dist/index.d.ts') {
     errors.push(`${pkg.name}: "exports['.']" must point to ./dist/index.js and ./dist/index.d.ts`);
   }
+  for (const [subKey, target] of Object.entries(pkg.exports ?? {})) {
+    if (subKey === '.') continue;
+    if (!target?.import || !target?.types) {
+      errors.push(`${pkg.name}: "exports['${subKey}']" must define both "types" and "import"`);
+      continue;
+    }
+    if (!existsSync(resolve(pkgDir, target.import))) {
+      errors.push(`${pkg.name}: "exports['${subKey}'].import" missing file ${target.import}`);
+    }
+    if (!existsSync(resolve(pkgDir, target.types))) {
+      errors.push(`${pkg.name}: "exports['${subKey}'].types" missing file ${target.types}`);
+    }
+  }
   if (pkg.dependencies?.['@kaiyangjs/testing']) {
     errors.push(`${pkg.name}: publishable package must not depend on private @kaiyangjs/testing`);
   }

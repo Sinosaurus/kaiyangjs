@@ -23,4 +23,4 @@ import { createAiLayoutPlugin } from '@kaiyangjs/plugin-ai-layout';
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

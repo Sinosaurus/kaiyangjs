@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/canvas",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Framework-agnostic Canvas2D/WebGL2 rendering engine, icon/sprite caches, 2.5D projection, macro constellation, drag geometry, and raster export for Kaiyang.",
   "keywords": [
     "canvas2d",
@@ -14,7 +14,7 @@
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
-  "author": "Nova CBB Team",
+  "author": "Kaiyang Contributors",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
@@ -35,6 +35,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./scene": {
+      "types": "./dist/scene.d.ts",
+      "import": "./dist/scene.js"
+    },
+    "./export-png": {
+      "types": "./dist/export-png.d.ts",
+      "import": "./dist/export-png.js"
     }
   },
   "publishConfig": {

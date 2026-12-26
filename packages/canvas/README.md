@@ -16,6 +16,21 @@ pnpm add @kaiyangjs/canvas
 import { TopoWebGL2Renderer, renderSceneToCanvas } from '@kaiyangjs/canvas';
 ```
 
+## Bundled Subpath Re-exports
+
+Installing `@kaiyangjs/canvas` automatically installs its core runtime dependencies, so you do not need to install them separately (even under strict `pnpm`):
+
+| Subpath                        | Source Package          |
+| ------------------------------ | ----------------------- |
+| `@kaiyangjs/canvas/core`       | `@kaiyangjs/core`       |
+| `@kaiyangjs/canvas/scene`      | `@kaiyangjs/scene`      |
+| `@kaiyangjs/canvas/export-png` | `@kaiyangjs/export-png` |
+
+```ts
+import { createTopoEngine } from '@kaiyangjs/canvas/core';
+import { buildSceneFrameIR } from '@kaiyangjs/canvas/scene';
+```
+
 ## Requirements
 
 - Node.js `>= 20.0.0`
@@ -23,4 +38,4 @@ import { TopoWebGL2Renderer, renderSceneToCanvas } from '@kaiyangjs/canvas';
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

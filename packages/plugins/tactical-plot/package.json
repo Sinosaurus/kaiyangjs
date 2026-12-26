@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/plugin-tactical-plot",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Zero-DOM tactical plotting and interactive vector annotation plugin for Kaiyang: attack arrows, defense zones, flags, markers, freehand paths, chronological undo/redo, and SVG export.",
   "keywords": [
     "annotation",
@@ -15,7 +15,7 @@
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
-  "author": "Nova CBB Team",
+  "author": "Kaiyang Contributors",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",

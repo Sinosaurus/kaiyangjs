@@ -6,7 +6,7 @@
 
 ## 核心特性
 
-- **16 个按需 ESM 子包**：纯只读展示仅需 `@kaiyangjs/core`、`@kaiyangjs/scene`、`@kaiyangjs/adapter-kit` 与 `@kaiyangjs/vue`。布局、路径分析、动态图例、战术标绘、Yjs 协同与矢量/位图导出均按需引入。
+- **16 个按需 ESM 子包（单包开箱即用）**：Vue 3 项目只需 `pnpm add @kaiyangjs/vue`（已内置 `core`、`scene`、`canvas`、`layout`、`export-png`、`export-svg`、`adapter-kit` 并提供子路径重导出，未消费子包完整 tree-shaking）。无框架 Canvas 项目只需 `pnpm add @kaiyangjs/canvas`。领域预设、插件、Yjs 协同与 X6 适配器均按需加装。
 - **WebGL2 + Canvas2D 双后端**：内置混合 BVH 空间索引、4 级语义 LOD 与宏观星图聚簇，支持 `webglcontextlost` 优雅降级与自动恢复。
 - **零 DOM 无头内核**：`@kaiyangjs/core`、`@kaiyangjs/scene` 与 `@kaiyangjs/layout` 可直接运行于 Web Worker 或 Node.js 20+，适用于离线确定性布局与服务端 SVG 导出。
 - **文档与视图分离**：维护单一规范拓扑图模型，同时无损投影多种视图（自由布局、安全域泳道、网段分区、2.5D 立体视角），不破坏手工坐标。
@@ -18,15 +18,21 @@
 ### 安装
 
 ```bash
-# 最小只读与交互画布链路
-pnpm add @kaiyangjs/core @kaiyangjs/scene @kaiyangjs/adapter-kit @kaiyangjs/vue
+# Vue 3 项目（自动包含 core、scene、canvas、layout、export-png、export-svg、adapter-kit）
+pnpm add @kaiyangjs/vue
 
-# 可选生态包（按需安装）
-pnpm add @kaiyangjs/preset-itnet @kaiyangjs/layout \
+# 无框架 Canvas / WebGL2 项目（自动包含 core、scene、export-png）
+pnpm add @kaiyangjs/canvas
+
+# 纯 Node.js / Web Worker 无头内核
+pnpm add @kaiyangjs/core
+
+# 可选领域预设与插件（按需加装）
+pnpm add @kaiyangjs/preset-itnet \
   @kaiyangjs/plugin-pathfinder @kaiyangjs/plugin-legend-filter \
-  @kaiyangjs/plugin-minimap @kaiyangjs/plugin-tactical-plot \
-  @kaiyangjs/collab-yjs @kaiyangjs/export-svg @kaiyangjs/export-png \
-  @kaiyangjs/adapter-x6
+  @kaiyangjs/plugin-minimap @kaiyangjs/plugin-ai-layout \
+  @kaiyangjs/plugin-tactical-plot \
+  @kaiyangjs/collab-yjs @kaiyangjs/adapter-x6
 ```
 
 ### 最小 Vue 3 示例
@@ -34,8 +40,8 @@ pnpm add @kaiyangjs/preset-itnet @kaiyangjs/layout \
 ```vue
 <script setup lang="ts">
 import { shallowRef } from 'vue';
-import { VIEW_KEY_NONE, createTopoEngine, type TopoDocument } from '@kaiyangjs/core';
-import { TopoView } from '@kaiyangjs/vue';
+import { TopoView, createTopoEngine, type TopoDocument } from '@kaiyangjs/vue';
+import { VIEW_KEY_NONE } from '@kaiyangjs/vue/core';
 
 const base = createTopoEngine().getDocument();
 const doc = shallowRef<TopoDocument>({
@@ -96,4 +102,4 @@ pnpm run playground       # 启动完整拓扑交互工作台
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

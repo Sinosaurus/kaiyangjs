@@ -1,4 +1,13 @@
 export {
+  createTopoEngine,
+  createI18nProvider,
+  TelemetryCollector,
+  type ElementId,
+  type Point,
+  type TopoDocument,
+  type TopoEngineInstance,
+} from '@kaiyangjs/core';
+export {
   DEFAULT_SHORTCUT_BINDINGS,
   getEffectiveBindings,
   matchesKeyCombo,

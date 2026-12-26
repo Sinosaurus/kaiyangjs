@@ -16,6 +16,21 @@ pnpm add @kaiyangjs/canvas
 import { TopoWebGL2Renderer, renderSceneToCanvas } from '@kaiyangjs/canvas';
 ```
 
+## 内置子路径重导出
+
+安装 `@kaiyangjs/canvas` 时会自动下载底层核心依赖，无需单独安装（兼容 `pnpm` 严格模式）：
+
+| 子路径                         | 对应子包                |
+| ------------------------------ | ----------------------- |
+| `@kaiyangjs/canvas/core`       | `@kaiyangjs/core`       |
+| `@kaiyangjs/canvas/scene`      | `@kaiyangjs/scene`      |
+| `@kaiyangjs/canvas/export-png` | `@kaiyangjs/export-png` |
+
+```ts
+import { createTopoEngine } from '@kaiyangjs/canvas/core';
+import { buildSceneFrameIR } from '@kaiyangjs/canvas/scene';
+```
+
 ## 环境要求
 
 - Node.js `>= 20.0.0`
@@ -23,4 +38,4 @@ import { TopoWebGL2Renderer, renderSceneToCanvas } from '@kaiyangjs/canvas';
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

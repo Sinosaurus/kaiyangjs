@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/layout",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Deterministic zero-DOM topology layout engine supporting 7 batch layouts, subgraph relayout, incremental anchoring, and layout rebase.",
   "keywords": [
     "dagre",
@@ -16,7 +16,7 @@
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
-  "author": "Nova CBB Team",
+  "author": "Kaiyang Contributors",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",

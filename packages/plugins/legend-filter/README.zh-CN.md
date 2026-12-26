@@ -23,4 +23,4 @@ import { buildDynamicLegend, evaluateTopologyFilter } from '@kaiyangjs/plugin-le
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors

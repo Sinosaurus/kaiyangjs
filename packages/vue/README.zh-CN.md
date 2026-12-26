@@ -13,7 +13,26 @@ pnpm add @kaiyangjs/vue
 ## 基本用法
 
 ```ts
-import { TopoView, useTopoEngine } from '@kaiyangjs/vue';
+import { TopoView, createTopoEngine, useTopoEngine } from '@kaiyangjs/vue';
+```
+
+## 内置子路径重导出
+
+安装 `@kaiyangjs/vue` 时会自动下载底层核心依赖，无需单独安装（兼容 `pnpm` 严格模式）：
+
+| 子路径                      | 对应子包                |
+| --------------------------- | ----------------------- |
+| `@kaiyangjs/vue/core`       | `@kaiyangjs/core`       |
+| `@kaiyangjs/vue/scene`      | `@kaiyangjs/scene`      |
+| `@kaiyangjs/vue/canvas`     | `@kaiyangjs/canvas`     |
+| `@kaiyangjs/vue/layout`     | `@kaiyangjs/layout`     |
+| `@kaiyangjs/vue/export-png` | `@kaiyangjs/export-png` |
+| `@kaiyangjs/vue/export-svg` | `@kaiyangjs/export-svg` |
+
+```ts
+import { createTopoEngine } from '@kaiyangjs/vue/core';
+import { exportDocumentToSvg } from '@kaiyangjs/vue/export-svg';
+import { runLayeredLayout } from '@kaiyangjs/vue/layout';
 ```
 
 ## 环境要求
@@ -23,4 +42,4 @@ import { TopoView, useTopoEngine } from '@kaiyangjs/vue';
 
 ## License
 
-[MIT](./LICENSE) © 2026 Nova CBB Team
+[MIT](./LICENSE) © 2026 Kaiyang Contributors
