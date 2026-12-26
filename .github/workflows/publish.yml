@@ -118,15 +118,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run || false }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          if [[ "$VERSION" == *-alpha* ]]; then
-            DIST_TAG="alpha"
-          elif [[ "$VERSION" == *-beta* ]]; then
-            DIST_TAG="beta"
-          elif [[ "$VERSION" == *-rc* ]]; then
-            DIST_TAG="rc"
-          else
-            DIST_TAG="latest"
-          fi
+          DIST_TAG="latest"
           EXTRA_ARGS=""
           if [[ "$DRY_RUN" == "true" ]]; then
             EXTRA_ARGS="--dry-run"
