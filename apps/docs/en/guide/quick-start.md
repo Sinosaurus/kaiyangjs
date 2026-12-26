@@ -6,12 +6,20 @@ Pick the minimal package combination for your use case and get your first intera
 
 Kaiyang follows a strict modular packaging strategy. Choose packages based on whether you are building a **read-only dashboard** or a **full editing & analysis workbench**:
 
-### Scenario A: Read-Only Viewer / Monitoring Dashboard (Lightest)
+### Scenario A: Read-Only Viewer / Monitoring Dashboard (Single-Package Install)
 
-If you only need to render a topology with pan/zoom, click selection, live status highlights, and hover tooltips, install just the 4 core packages (no layout engine, collaboration, or heavy editor UI):
+Install just **`@kaiyangjs/vue`**. It automatically includes all 7 core runtime packages (`core`, `scene`, `canvas`, `layout`, `export-png`, `export-svg`, `adapter-kit`) with subpath re-exports, and any unused sub-package is completely tree-shaken:
 
 ```bash
-pnpm add @kaiyangjs/core @kaiyangjs/scene @kaiyangjs/adapter-kit @kaiyangjs/vue
+pnpm add @kaiyangjs/vue
+```
+
+Import from the top-level entry or subpaths (works cleanly under strict `pnpm`):
+
+```ts
+import { TopoView, createTopoEngine, useTopoEngine } from '@kaiyangjs/vue';
+import { exportDocumentToSvg } from '@kaiyangjs/vue/export-svg';
+import { runLayeredLayout } from '@kaiyangjs/vue/layout';
 ```
 
 To use the official IT network device cards and security-zone preset, add the domain pack:
@@ -21,21 +29,22 @@ pnpm add @kaiyangjs/preset-itnet
 ```
 
 ::: tip Bundle Size Reference (Measured ESM + Gzip)
-- Core rendering pipeline (`@kaiyangjs/core` + `@kaiyangjs/scene` + `@kaiyangjs/adapter-kit` + `@kaiyangjs/vue`): ~**87.5 kB gzip**
+- Core rendering pipeline (unused layout and export sub-packages are tree-shaken): ~**87.5 kB gzip**
 - `@kaiyangjs/preset-itnet`: ~**3.8 kB gzip**
-- `@kaiyangjs/layout`: ~**9.0 kB gzip** (only needed for client-side automatic layout)
-- `@kaiyangjs/export-svg` / `@kaiyangjs/export-png`: ~**2.8 kB** / **3.3 kB gzip** (recommended to lazy-load via dynamic `import()` on export click)
+- `@kaiyangjs/vue/layout`: ~**9.0 kB gzip** (only bundled when imported for client-side automatic layout)
+- `@kaiyangjs/vue/export-svg` / `@kaiyangjs/vue/export-png`: ~**2.8 kB** / **3.3 kB gzip** (recommended to lazy-load via dynamic `import()` on export click)
 :::
 
 ### Scenario B: Full Topology Editing & Analysis Workbench
 
-Add layouts, legend filtering, pathfinding, minimap, export, or collaboration as needed:
+Layer the domain preset and optional plugins on top of `@kaiyangjs/vue`:
 
 ```bash
-pnpm add @kaiyangjs/core @kaiyangjs/scene @kaiyangjs/adapter-kit @kaiyangjs/vue @kaiyangjs/preset-itnet \
-  @kaiyangjs/layout @kaiyangjs/plugin-pathfinder @kaiyangjs/plugin-legend-filter \
-  @kaiyangjs/export-svg @kaiyangjs/export-png
+pnpm add @kaiyangjs/vue @kaiyangjs/preset-itnet \
+  @kaiyangjs/plugin-pathfinder @kaiyangjs/plugin-legend-filter
 ```
+
+_(For framework-agnostic Canvas / WebGL2 apps, install just `pnpm add @kaiyangjs/canvas`, which includes `core`, `scene`, and `export-png` subpath re-exports.)_
 
 ## Your First Topology
 
@@ -52,8 +61,8 @@ Below is a live, interactive Vue 3 SFC example that loads the built-in IT networ
 When embedding a read-only topology (e.g., NOC dashboards or CMDB detail cards):
 
 1. Pass `:readonly="true"` to disable dragging, deletion, and edge editing automatically—left-drag pans the canvas directly.
-2. If your backend already supplies node coordinates in `views.__none__.positions`, you don't need `@kaiyangjs/layout` at all.
-3. Lazy-load `@kaiyangjs/export-svg` or `@kaiyangjs/export-png` inside button click handlers via `await import(...)` to keep your initial bundle lean.
+2. If your backend already supplies node coordinates in `views.__none__.positions`, simply omit `@kaiyangjs/vue/layout` (it will be tree-shaken away).
+3. Lazy-load `@kaiyangjs/vue/export-svg` or `@kaiyangjs/vue/export-png` inside button click handlers via `await import(...)` to keep your initial bundle lean.
 
 See [Minimal Topology & Read-Only Mode](/en/examples/basic-topology) for the full code.
 
