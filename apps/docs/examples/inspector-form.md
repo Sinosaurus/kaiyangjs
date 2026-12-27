@@ -2,7 +2,13 @@
 
 **适用场景**：完整的企业级拓扑编辑器通常采用「左侧画布 + 右侧属性检查器（Inspector）」布局。用户在画布点选节点、连线或分组后，右侧表单实时回显属性，并在修改表单时以事务形式驱动画布即时更新与撤销重做。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="InspectorFormCanvasDemo.vue" title="inspector-form（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="InspectorFormDemo.vue" title="画布选区联动右侧 Inspector 表单（支持实时编码与撤销）" description="点击左侧画布任意节点、连线或分组，在右侧修改名称、IP、状态、CPU 滑块、告警角标或连线路由，观察画布与撤销栈实时同步。" />
 

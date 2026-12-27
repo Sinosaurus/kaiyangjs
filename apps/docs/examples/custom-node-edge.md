@@ -2,7 +2,13 @@
 
 **适用场景**：业务需要展示定制的卡片布局（矢量图标 + 标题 + 副标题 IP + CPU 进度条 + 告警角标），同时在同一张画布上演示并切换 **自动平行曲线**、**直线**、**90° 正交曼哈顿折线** 与 **手工拐点折线**。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="CustomNodeEdgeCanvasDemo.vue" title="custom-node-edge（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="CustomNodeEdgeDemo.vue" title="自定义设备卡片与 4 种连线路由" description="点击按钮一键切换全图连线模式或贴边/中心锚点；双击任意连线可插入拐点，选中 90° 正交边可拖动菱形滑块平移走线通道。" />
 

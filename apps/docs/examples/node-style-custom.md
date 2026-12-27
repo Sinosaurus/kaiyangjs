@@ -2,7 +2,13 @@
 
 **适用场景**：不同重要级别的设备或业务节点，常需要差异化的**卡片尺寸（宽高）**、**圆角造型（直角 / 圆角 / 胶囊）**以及**文字展示样式（字号、字重、颜色、左/中/右对齐）**，同时保持支持 `Ctrl+Z` 撤销与画布 8 方向拖拽缩放。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="NodeStyleCustomCanvasDemo.vue" title="node-style-custom（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="NodeStyleCustomDemo.vue" title="节点尺寸、圆角与文字排版实时定制" description="选中画布中的任意节点，点击上方按钮或拖动滑块实时调节宽高、字号、字重、对齐方式、文字配色与圆角，也可直接拖拽节点的 8 方向手柄缩放尺寸。" />
 

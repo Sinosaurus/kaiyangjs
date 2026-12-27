@@ -2,7 +2,13 @@
 
 **适用场景**：在网络设备面板、交换机端口接线图或工作流多输入/多输出节点场景下，需要明确声明节点的物理端口（`PortRecord`）、让连线精准贴合指定端口位置，并支持故障倒换时的编程式重连（`edge.reconnect`）与画布拖拽重连。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="PortsAndReconnectCanvasDemo.vue" title="ports-and-reconnect（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="PortsReconnectDemo.vue" title="端口定义、归一化锚点与主备故障倒换重连" description="点击按钮切换核心链路出口端口（Eth0/1 ↔ Eth0/2）、一键执行主备库重连或新增冗余端口链路；也可以直接选中任意连线后拖动端点圆柄在画布上手动重连。" />
 

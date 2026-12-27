@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { TopoEngineInstance } from '@kaiyangjs/core';
+import type { Disposable, TopoEngineInstance } from '@kaiyangjs/core';
 import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@kaiyangjs/collab-yjs';
 import { TopoView } from '@kaiyangjs/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
@@ -17,8 +17,8 @@ const docB = localizeDoc(createItNetDemoDocument());
 const hub = new InMemoryCollabHub();
 let collabA: YjsCollabAdapter | null = null;
 let collabB: YjsCollabAdapter | null = null;
-let detachA: (() => void) | null = null;
-let detachB: (() => void) | null = null;
+let detachA: Disposable | null = null;
+let detachB: Disposable | null = null;
 const exportTip = ref('在任意一侧拖动节点或折叠分组，另一侧实时同步');
 
 async function onLeftReady(engine: TopoEngineInstance) {
@@ -82,8 +82,8 @@ function triggerDownload(blob: Blob, filename: string) {
 }
 
 onBeforeUnmount(() => {
-  detachA?.();
-  detachB?.();
+  detachA?.dispose();
+  detachB?.dispose();
   collabA?.dispose();
   collabB?.dispose();
 });

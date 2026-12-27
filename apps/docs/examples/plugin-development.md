@@ -2,7 +2,13 @@
 
 **适用场景**：当你希望把业务专属能力（如自定义图标库、专属卡片模板、SLA 级别光环绘制、拓扑规范巡检校验器、插件命令与自定义右键菜单）封装为独立可复用模块，并按依赖顺序热插拔注入 `<TopoView>` 时，可以直接基于 `TopoPluginDefinition` 开发微内核插件。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="PluginDevelopmentCanvasDemo.vue" title="plugin-development（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="PluginDevelopmentDemo.vue" title="覆盖 6 大扩展点的自定义微内核插件" description="点击按钮执行插件注册的命令与 SLA 单点风险校验器；右键点击任意节点可唤出插件动态注入的「设为 P0 核心等级」菜单项。" />
 

@@ -2,6 +2,14 @@
 
 对标 AntV X6 **边 · 辅助工具（Edge Tools）**，展示选中连线后的交互式辅助工具：手工拐点拖拽手柄、正交折线菱形中段滑块、起止端点拖拽重连，以及贴合连线中点的悬浮工具条（支持反转方向、重置拐点、删除连线）。
 
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="EdgeToolsCanvasDemo.vue" title="edge-tools（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
+
 <demo
   vue="EdgeToolsDemo.vue"
   title="边拐点手柄、正交滑块与悬浮工具条"

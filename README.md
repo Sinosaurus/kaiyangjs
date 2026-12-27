@@ -35,6 +35,38 @@ pnpm add @kaiyangjs/preset-itnet \
   @kaiyangjs/collab-yjs @kaiyangjs/adapter-x6
 ```
 
+### Minimal Standalone Example (Zero Vue)
+
+```ts
+import { createTopoCanvas } from '@kaiyangjs/canvas';
+import { createTopoEngine, VIEW_KEY_NONE } from '@kaiyangjs/canvas/core';
+
+const base = createTopoEngine().getDocument();
+const canvas = createTopoCanvas(document.getElementById('topo')!, {
+  document: {
+    ...base,
+    id: 'demo-minimal',
+    graph: {
+      ...base.graph,
+      nodes: [
+        { id: 'gw', type: 'default-node', label: 'Core Gateway', groupId: null, attrs: {} },
+        { id: 'sw', type: 'default-node', label: 'Dist Switch', groupId: null, attrs: {} },
+      ],
+      edges: [
+        { id: 'e1', type: 'default-edge', source: 'gw', target: 'sw', label: '10Gbps', directed: true, attrs: {} },
+      ],
+    },
+    views: {
+      [VIEW_KEY_NONE]: {
+        ...base.views[VIEW_KEY_NONE]!,
+        positions: { gw: [160, 180], sw: [440, 180] },
+      },
+    },
+  },
+  theme: 'dark',
+});
+```
+
 ### Minimal Vue 3 Example
 
 ```vue

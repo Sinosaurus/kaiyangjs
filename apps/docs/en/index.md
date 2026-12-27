@@ -26,7 +26,7 @@ hero:
 
 features:
   - title: Progressive Modular Architecture
-    details: 16 independent ESM packages with strict layering. Read-only dashboards only need @kaiyangjs/core + @kaiyangjs/scene + @kaiyangjs/adapter-kit + @kaiyangjs/vue; layouts, exporters, collaboration, and plugins load strictly on demand.
+    details: 16 independent ESM packages with strict layering. Framework-agnostic apps only need @kaiyangjs/canvas (bundles core/scene/export-png and the createTopoCanvas runtime); Vue 3 apps use @kaiyangjs/vue; layouts, exporters, collaboration, and plugins load strictly on demand.
   - title: WebGL2 + Canvas2D Dual Renderer
     details: Built-in hybrid BVH spatial index and 4-level semantic LOD automatically switch large graphs to instanced WebGL2 rendering, with seamless Canvas2D fallback when GPU context is unavailable.
   - title: Orthogonal Business Zones & Nested Groups
@@ -62,7 +62,40 @@ Take a quick tour of Kaiyang's zero-DOM microkernel, 10k-node WebGL2 / Canvas2D 
 
 ## Experience Kaiyang in 5 Minutes
 
-Provide a declarative `TopoDocument` and mount `<TopoView>` to get pan, zoom, selection, theming, and semantic LOD out of the box:
+No UI framework required. Provide a declarative `TopoDocument` and call `createTopoCanvas` from `@kaiyangjs/canvas` to mount directly onto any DOM container with pan, zoom, drag, selection, theming, and semantic LOD:
+
+```ts
+import { createTopoCanvas } from '@kaiyangjs/canvas';
+import { createTopoEngine, VIEW_KEY_NONE } from '@kaiyangjs/canvas/core';
+
+const base = createTopoEngine().getDocument();
+const canvas = createTopoCanvas(document.getElementById('topo')!, {
+  document: {
+    ...base,
+    id: 'demo-standalone',
+    graph: {
+      ...base.graph,
+      nodes: [
+        { id: 'gw', type: 'default-node', label: 'Core Gateway', groupId: null, attrs: {} },
+        { id: 'sw', type: 'default-node', label: 'Dist Switch', groupId: null, attrs: {} },
+      ],
+      edges: [
+        { id: 'e1', type: 'default-edge', source: 'gw', target: 'sw', label: '10Gbps', directed: true, attrs: {} },
+      ],
+    },
+    views: {
+      [VIEW_KEY_NONE]: {
+        ...base.views[VIEW_KEY_NONE]!,
+        positions: { gw: [160, 180], sw: [440, 180] },
+      },
+    },
+  },
+  theme: 'dark',
+  onSelectionChange: (ids) => console.log('selected:', ids),
+});
+```
+
+If you use Vue 3, you can also mount the official `<TopoView>` adapter (`pnpm add @kaiyangjs/vue`):
 
 ```vue
 <script setup lang="ts">
@@ -89,6 +122,6 @@ const selection = shallowRef<readonly ElementId[]>([]);
 
 ::: tip Recommended Learning Path
 - **New to Kaiyang**: Follow [Introduction](/en/guide/introduction) → [Quick Start](/en/guide/quick-start) → [Data Model](/en/guide/essentials/data-model).
-- **Looking for ready-to-use recipes**: Jump straight into the [Examples Gallery](/en/examples/) — every demo runs live in the page with copyable Vue 3 SFC code and an interactive editor.
+- **Looking for ready-to-use recipes**: Jump into the [Examples Gallery](/en/examples/) to explore live interactive demos and configuration breakdowns.
 - **Building a read-only monitoring dashboard**: Start with [Minimal Topology & Read-Only Mode](/en/examples/basic-topology).
 :::

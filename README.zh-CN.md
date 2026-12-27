@@ -35,6 +35,38 @@ pnpm add @kaiyangjs/preset-itnet \
   @kaiyangjs/collab-yjs @kaiyangjs/adapter-x6
 ```
 
+### 最小无框架示例（纯原生 JS，无需 Vue）
+
+```ts
+import { createTopoCanvas } from '@kaiyangjs/canvas';
+import { createTopoEngine, VIEW_KEY_NONE } from '@kaiyangjs/canvas/core';
+
+const base = createTopoEngine().getDocument();
+const canvas = createTopoCanvas(document.getElementById('topo')!, {
+  document: {
+    ...base,
+    id: 'demo-minimal',
+    graph: {
+      ...base.graph,
+      nodes: [
+        { id: 'gw', type: 'default-node', label: '核心网关', groupId: null, attrs: {} },
+        { id: 'sw', type: 'default-node', label: '汇聚交换机', groupId: null, attrs: {} },
+      ],
+      edges: [
+        { id: 'e1', type: 'default-edge', source: 'gw', target: 'sw', label: '10Gbps', directed: true, attrs: {} },
+      ],
+    },
+    views: {
+      [VIEW_KEY_NONE]: {
+        ...base.views[VIEW_KEY_NONE]!,
+        positions: { gw: [160, 180], sw: [440, 180] },
+      },
+    },
+  },
+  theme: 'dark',
+});
+```
+
 ### 最小 Vue 3 示例
 
 ```vue

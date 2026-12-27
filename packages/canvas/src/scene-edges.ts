@@ -319,22 +319,22 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
     const baseEdgeAlpha =
       (isDim ? 0.14 : semLod === 0 && !isSel && !isHi && !isClusterSpotlitEdge ? 0.42 : 1) *
       (suppressDenseDash ? 0.85 : 1);
-    // 当 L0 聚合主干光弧接管跨簇关系时，平滑淡出原始细密跨簇连线，消除视觉“毛线团”
+    // 当 L0 聚合主干光弧接管跨簇关系时，彻底平滑淡出原始细密跨簇与簇内连线（含选中聚光态），避免出现“有连线没节点”的悬空细线
     const rawCrossClusterFade =
-      macroFrame &&
-      macroFrame.config.showClusterBubbles &&
-      !isSameCluster &&
-      !isProtectedEdge &&
-      macroFrame.lodState.clusterMix > 0.25
-        ? Math.max(0, 1 - (macroFrame.lodState.clusterMix - 0.25) / 0.48)
+      macroFrame && macroFrame.config.showClusterBubbles && !isSameCluster && macroFrame.lodState.clusterMix > 0.25
+        ? Math.max(0, 1 - (macroFrame.lodState.clusterMix - 0.25) / 0.42)
+        : 1;
+    const rawIntraDeepFade =
+      macroFrame && macroFrame.config.showClusterBubbles && isSameCluster && macroFrame.lodState.clusterMix > 0.55
+        ? Math.max(0, 1 - (macroFrame.lodState.clusterMix - 0.55) / 0.32)
         : 1;
     const macroAlphaMul = macroFrame
       ? isClusterSpotlitEdge
-        ? 0.82
+        ? 0.82 * rawCrossClusterFade
         : !isProtectedEdge
           ? macroDensityAlphaMul *
             rawCrossClusterFade *
-            (isSameCluster ? macroFrame.lodState.intraEdgeAlphaMul : 1) *
+            (isSameCluster ? macroFrame.lodState.intraEdgeAlphaMul * rawIntraDeepFade : 1) *
             (hasClusterSpotlight ? 0.22 : 1)
           : 1
       : 1;
@@ -347,7 +347,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
         : 1;
     const internalDrillDenseMul = !isExternalDrillEdge && !isProtectedEdge ? drillDenseAlphaMul : 1;
     const edgeAlpha = baseEdgeAlpha * hubAlphaFactor * macroAlphaMul * externalDrillAlphaMul * internalDrillDenseMul;
-    if (macroFrame && !isProtectedEdge && edgeAlpha < 0.032) continue;
+    if (macroFrame && (!isProtectedEdge || isClusterSpotlitEdge) && edgeAlpha < 0.032) continue;
     const strokeRgba = glCollectors ? withAlpha(parseCssColorToRgbaFloat(strokeColor), edgeAlpha) : null;
     const baseLineWidth = isHi
       ? Math.max(2.4, scaledEvalWidth + 0.9)

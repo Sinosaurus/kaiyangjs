@@ -64,6 +64,7 @@ export type {
   FlowAnimationStep,
   InteractionMode,
   MacroConstellationConfig,
+  MacroConstellationVisualStyle,
   NodeAnimationConfig,
   NodeAnimationEffect,
   NodeClickPayload,

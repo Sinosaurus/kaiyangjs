@@ -2,6 +2,14 @@
 
 对标 AntV X6 **边 · 箭头**，展示 Kaiyang 内置的 4 种端点箭头样式（`none`、`triangle`、`vee`、`circle`），支持同时独立配置起点箭头 `arrowSource` 与终点箭头 `arrowTarget`，并可在运行时实时切换组合效果。
 
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="EdgeArrowsCanvasDemo.vue" title="edge-arrows（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
+
 <demo
   vue="EdgeArrowsDemo.vue"
   title="边端点箭头与双向组合"

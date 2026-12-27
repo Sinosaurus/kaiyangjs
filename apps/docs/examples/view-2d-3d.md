@@ -2,7 +2,13 @@
 
 **适用场景**：在指挥大屏、网络分层总览与跨组链路展示场景下，一键在标准平面 **2D** 与等轴测倾斜立体 **2.5D** 视角间平滑切换，同时保持节点立牌文字锐利、空中飞线层次分明与精准的 2.5D 命中交互。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+直接使用 `@kaiyangjs/canvas` 的 `createTopoCanvas` 与 `update({ viewMode, view3D })` 实现，不依赖 `@kaiyangjs/vue`：
+
+<demo vue="View25DCanvasDemo.vue" title="2D / 2.5D 立体投影与实时参数调节（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 动态切换 2D 与 2.5D 立体视角并实时调整俯仰、偏航、浮空高度与飞线弧高。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="View25DDemo.vue" title="2D / 2.5D 立体投影与实时参数调节" description="切换 2D / 2.5D 观察平滑动画过渡，拖动滑块实时调整俯仰角、偏航角、浮空高度、飞线弧高以及立牌模式。" />
 

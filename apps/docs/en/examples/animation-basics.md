@@ -6,6 +6,14 @@ Demonstrates Kaiyang's three built-in animation systems:
 2. **5 Node Effects**: `pulse`, `ripple`, `breathe`, `shake`, and `rotate-ring`, configurable via `:node-animations` or `node.attrs.animation`.
 3. **Smooth Camera Transitions**: `focusNode`, `fitView`, `zoomToCenter`, and `setCamera` support `{ animate: true, durationMs, easing }` and yield immediately on manual drag or wheel zoom.
 
+## Native Implementation (`@kaiyangjs/canvas`)
+
+Use `createTopoCanvas` directly without Vue (easily reused in React `useEffect`, Svelte, or plain DOM):
+
+<demo vue="AnimationBasicsCanvasDemo.vue" title="animation-basics (Canvas Runtime)" description="Zero @kaiyangjs/vue: Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
+
+## Vue 3 Implementation (`@kaiyangjs/vue`)
+
 <demo
   vue="AnimationBasicsDemo.vue"
   title="Edge Flow, Node Effects and Smooth Camera Transitions"

@@ -201,13 +201,18 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
     const isGrpHovered = Boolean(
       opts.includeOverlays && args.hoverTarget?.kind === 'group-header' && args.hoverTarget.id === frag.groupId
     );
+    const isDeepMacroL0 = macroGroupFrameAlpha !== undefined && macroGroupFrameAlpha < 0.15;
     const grpAlphaMul =
-      !isDropHover && !isGrpSelected && macroGroupFrameAlpha !== undefined
-        ? isGrpHovered
-          ? Math.max(macroGroupFrameAlpha, 0.58)
-          : macroGroupFrameAlpha
+      !isDropHover && macroGroupFrameAlpha !== undefined
+        ? isDeepMacroL0
+          ? macroGroupFrameAlpha
+          : !isGrpSelected
+            ? isGrpHovered
+              ? Math.max(macroGroupFrameAlpha, 0.58)
+              : macroGroupFrameAlpha
+            : 1
         : 1;
-    // 深 L0 宏观星图默认隐退矩形分组底框，仅在 hover/选中或放大至 L1 时平滑浮现
+    // 深 L0 宏观星图彻底隐退矩形分组底框（避免 hover/选中星团气泡时背后穿帮蓝色方框），仅在放大至 L1 时平滑浮现
     if (grpAlphaMul <= 0.015) continue;
     if (glCollectors) {
       const rawFill = parseCssColorToRgbaFloat(grpFillCss);

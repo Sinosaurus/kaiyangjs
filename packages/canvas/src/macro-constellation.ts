@@ -13,6 +13,7 @@ export {
   ScreenSpaceCollisionGrid,
   type MacroClusterEntry,
   type MacroClusterLink,
+  type MacroClusterMemberDot,
   type MacroClusterSummary,
   type MacroConstellationFrame,
   type MacroEscapedNode,

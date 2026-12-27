@@ -2,7 +2,13 @@
 
 **适用场景**：除了使用内置主题外，业务经常需要针对**单个节点、分组容器或主干连线**定制专属配色、加粗告警边框、虚线链路，或者通过声明式样式类（`StyleClass`）与自定义企业品牌主题统一换肤。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="CustomStylingCanvasDemo.vue" title="custom-styling（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="CustomStylingDemo.vue" title="节点 / 分组 / 连线自定义样式与主题热切换" description="点击上方按钮实时修改选中节点、分组容器或主干连线的样式，并切换自定义「深海赛博」主题；所有样式修改均支持 Ctrl+Z 撤销。" />
 

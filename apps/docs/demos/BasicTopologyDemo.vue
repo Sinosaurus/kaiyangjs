@@ -191,6 +191,7 @@ function getNodeInfo(id: string) {
   gap: 8px;
   align-items: center;
   padding: 8px 12px;
+  padding-right: 84px;
   background: var(--tk-demo-bar-bg);
   color: var(--tk-demo-text);
   font-size: 12px;

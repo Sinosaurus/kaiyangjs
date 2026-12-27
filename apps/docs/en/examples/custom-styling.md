@@ -2,6 +2,14 @@
 
 **Use Case**: Customize individual nodes, groups, or backbone edges via `style.setOverride`, reusable `styles.classes`, and runtime custom themes with auto-contrast protection.
 
+## Native Implementation (`@kaiyangjs/canvas`)
+
+Use `createTopoCanvas` directly without Vue (easily reused in React `useEffect`, Svelte, or plain DOM):
+
+<demo vue="CustomStylingCanvasDemo.vue" title="custom-styling (Canvas Runtime)" description="Zero @kaiyangjs/vue: Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
+
+## Vue 3 Implementation (`@kaiyangjs/vue`)
+
 <demo
   vue="CustomStylingDemo.vue"
   title="Node / Group / Edge Overrides and Custom Theme Switching"

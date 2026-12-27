@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, ref, shallowRef } from 'vue';
+import { computed, defineAsyncComponent, ref, shallowRef } from 'vue';
 import {
   createTopologyDiffPlugin,
   type BuiltinLocaleId,
@@ -21,6 +21,7 @@ import {
   type EdgeAnimationConfig,
   type InteractionMode,
   type LodThresholdConfig,
+  type MacroConstellationVisualStyle,
   type RendererPreference,
   type View3DConfig,
   type ViewMode,
@@ -63,6 +64,10 @@ const parallelReflowActive = ref<boolean>(false);
 const parallelReflowAnims = shallowRef<Record<string, EdgeAnimationConfig>>({});
 const focusMode = ref<boolean>(false);
 const macroConstellation = ref<boolean>(false);
+const macroVisualStyle = ref<MacroConstellationVisualStyle>('orbital');
+const macroConstellationConfig = computed(() =>
+  macroConstellation.value ? { enabled: true, visualStyle: macroVisualStyle.value } : false
+);
 const drillDownGroupId = ref<ElementId | null>(null);
 const drillDownOptions = ref<DrillDownOptions>({
   externalMode: 'aggregate',
@@ -408,6 +413,14 @@ function handleQuickDrillMacro(kind: 'tiny' | 'mega') {
 function handleUpdateDrillOptions(patch: Partial<DrillDownOptions>) {
   drillDownOptions.value = { ...drillDownOptions.value, ...patch };
 }
+function handleSelectMacroStyle(style: MacroConstellationVisualStyle) {
+  macroVisualStyle.value = style;
+  themeId.value = style === 'observatory' || style === 'nebula-glass' ? 'dark' : 'light';
+  viewMode.value = style === 'isometric-25d' ? '2.5d' : '2d';
+  if (style === 'isometric-25d') {
+    showView3dControls.value = false;
+  }
+}
 
 const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroAlert, toggleViewMode25D } =
   useAppStageHelpers({
@@ -716,7 +729,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         :parallel-gap="parallelGap"
         :edge-animations="parallelReflowAnims"
         :focus-mode="focusMode"
-        :macro-constellation="macroConstellation"
+        :macro-constellation="macroConstellationConfig"
         v-model:drill-down-group-id="drillDownGroupId"
         :drill-down-options="drillDownOptions"
         :view-mode="viewMode"
@@ -815,6 +828,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         :light="themeId === 'light'"
         :t="t"
         :macro-constellation="macroConstellation"
+        :macro-visual-style="macroVisualStyle"
         :drill-down-group-id="drillDownGroupId"
         :drill-down-options="drillDownOptions"
         :active-lod-tier="activeLodTier"
@@ -858,6 +872,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           topoViewRef?.fitView?.({ animate: true, durationMs: 320 });
         "
         @exit-macro="macroConstellation = false"
+        @select-macro-style="handleSelectMacroStyle"
         @drill-quick="handleQuickDrillMacro"
         @update-drill-options="handleUpdateDrillOptions"
         @stop-live-telemetry="toggleLiveTelemetry"

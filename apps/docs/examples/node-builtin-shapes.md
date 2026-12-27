@@ -2,6 +2,14 @@
 
 对标 AntV X6 **节点 · 内置节点**，集中展示 Kaiyang 开箱即用的多种内置几何与卡片形态：标准矩形（Rectangle）、圆角矩形（RoundRect）、胶囊标签（Pill）、圆形端点（Circle）、纯文本注释（Text）以及图文卡片（Image Card）。
 
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="NodeBuiltinShapesCanvasDemo.vue" title="node-builtin-shapes（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
+
 <demo
   vue="NodeBuiltinShapesDemo.vue"
   title="内置节点与几何卡片画廊"

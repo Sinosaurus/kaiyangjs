@@ -2,6 +2,14 @@
 
 对标 AntV X6 **布局 · 树布局**，展示同一份层级数据在三种经典树形布局之间的无缝切换：自上而下的**组织架构树（TB）**、自左向右的**脑图树（LR）**以及以根节点为圆心的**中心辐射树（Radial）**，并支持节点间距调节与一键适应画布。
 
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="LayoutTreeCanvasDemo.vue" title="layout-tree（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
+
 <demo
   vue="LayoutTreeDemo.vue"
   title="树布局多形态切换（组织架构 / 脑图 / 辐射）"

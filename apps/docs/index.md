@@ -26,7 +26,7 @@ hero:
 
 features:
   - title: 渐进式按需加载
-    details: 16 个独立 ESM 包严格分层。纯展示场景只需 @kaiyangjs/core + @kaiyangjs/scene + @kaiyangjs/canvas + @kaiyangjs/vue（核心按需组合），布局、导出、协同与插件全部按需引入。
+    details: 16 个独立 ESM 包严格分层。框架无关项目只需 @kaiyangjs/canvas（内置 core/scene/export-png 与交互运行时 createTopoCanvas）；Vue 3 项目只需 @kaiyangjs/vue；布局、导出、协同与插件全部按需引入。
   - title: WebGL2 + Canvas2D 双后端
     details: 内置混合 BVH 空间索引与 4 级语义 LOD，大规模拓扑自动切换 WebGL2 实例化渲染，环境受限时无感回退 Canvas2D。
   - title: 业务分区与嵌套分组正交
@@ -62,7 +62,40 @@ import { withBase } from 'vitepress';
 
 ## 5 分钟感受 Kaiyang
 
-只需准备一份声明式 `TopoDocument` 并挂载 `<TopoView>`，即可获得缩放、平移、选中、主题切换与语义 LOD 能力：
+无需绑定任何前端框架，只需准备一份声明式 `TopoDocument`，用 `@kaiyangjs/canvas` 的 `createTopoCanvas` 即可直接挂载到任意 DOM 容器并获得缩放、平移、拖拽、选中、主题切换与语义 LOD 能力：
+
+```ts
+import { createTopoCanvas } from '@kaiyangjs/canvas';
+import { createTopoEngine, VIEW_KEY_NONE } from '@kaiyangjs/canvas/core';
+
+const base = createTopoEngine().getDocument();
+const canvas = createTopoCanvas(document.getElementById('topo')!, {
+  document: {
+    ...base,
+    id: 'demo-standalone',
+    graph: {
+      ...base.graph,
+      nodes: [
+        { id: 'gw', type: 'default-node', label: '核心网关', groupId: null, attrs: {} },
+        { id: 'sw', type: 'default-node', label: '汇聚交换机', groupId: null, attrs: {} },
+      ],
+      edges: [
+        { id: 'e1', type: 'default-edge', source: 'gw', target: 'sw', label: '10Gbps', directed: true, attrs: {} },
+      ],
+    },
+    views: {
+      [VIEW_KEY_NONE]: {
+        ...base.views[VIEW_KEY_NONE]!,
+        positions: { gw: [160, 180], sw: [440, 180] },
+      },
+    },
+  },
+  theme: 'dark',
+  onSelectionChange: (ids) => console.log('selected:', ids),
+});
+```
+
+如果你使用 Vue 3，也可以直接挂载官方薄封装组件 `<TopoView>`（`pnpm add @kaiyangjs/vue`）：
 
 ```vue
 <script setup lang="ts">
@@ -89,6 +122,6 @@ const selection = shallowRef<readonly ElementId[]>([]);
 
 ::: tip 学习路径建议
 - **刚接触 Kaiyang**：按顺序阅读 [简介](/guide/introduction) → [快速上手](/guide/quick-start) → [核心基础](/guide/essentials/data-model)。
-- **直接找业务写法**：直接打开 [拓扑场景示例库](/examples/)，每个示例都提供完整的 Vue 3 SFC 代码与关键配置拆解。
+- **直接找业务写法**：打开 [拓扑场景示例库](/examples/) 查看在线可交互演示与关键配置拆解。
 - **只做只读大屏展示**：重点查看 [纯展示轻量接入示例](/examples/basic-topology)。
 :::

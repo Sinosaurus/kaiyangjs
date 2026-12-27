@@ -2,7 +2,13 @@
 
 **适用场景**：面向大型数据中心、全网资产发现或云原生集群全景图（数千至上万节点）时，直观验证 Kaiyang 的 **WebGL2 / Canvas2D 双后端热切换** 与 **4 档语义 LOD（完整卡片 → 精简标签 → 图标轮廓 → 彩色圆点）** 渲染表现。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="LargeScaleWebglCanvasDemo.vue" title="large-scale-webgl（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="LargeScaleWebglDemo.vue" title="500 / 2,000 / 5,000 节点动态生成与双后端切换" description="点击切换节点规模与渲染后端（auto / webgl2 / canvas2d），使用鼠标滚轮持续缩放画布，观察右上角 LOD 层级（L0~L3）与视觉细节自动降级。" />
 
