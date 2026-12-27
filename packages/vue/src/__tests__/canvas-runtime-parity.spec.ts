@@ -1,20 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
-import * as canvasPkg from '../index';
+import * as canvasPkg from '@kaiyangjs/canvas';
 import {
   createBox,
   createTopoViewProjectionController,
   getActiveTopoViewInstanceCount,
   releaseTopoViewCaches,
   retainTopoViewCaches,
-} from '../index';
-import * as vueShortcuts from '../../../vue/src/keyboard-shortcuts';
-import * as vueLifecycle from '../../../vue/src/topo-view-lifecycle';
-import * as vueProjection from '../../../vue/src/topo-view-projection';
-import * as vueHitDispatch from '../../../vue/src/pointer-hit-dispatch';
-import * as vueScene from '../../../vue/src/topo-view-scene';
-import * as vueInputHandlers from '../../../vue/src/input-handlers';
-import * as vuePointer from '../../../vue/src/pointer-controller';
-import * as vueViewport from '../../../vue/src/viewport-controller';
+} from '@kaiyangjs/canvas';
+import * as vueShortcuts from '../keyboard-shortcuts';
+import * as vueLifecycle from '../topo-view-lifecycle';
+import * as vueProjection from '../topo-view-projection';
+import * as vueHitDispatch from '../pointer-hit-dispatch';
+import * as vueScene from '../topo-view-scene';
+import * as vueInputHandlers from '../input-handlers';
+import * as vuePointer from '../pointer-controller';
+import * as vueViewport from '../viewport-controller';
 
 describe('thin @kaiyangjs/vue re-export parity', () => {
   it('re-exports the exact same function references from @kaiyangjs/canvas', () => {
