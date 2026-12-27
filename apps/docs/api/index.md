@@ -1,6 +1,6 @@
 # API 总览与生命周期
 
-Kaiyang 借鉴了 AntV X6 / G6 的分层 API 设计理念，将**无头图引擎（`@kaiyangjs/core`）**、**Vue 3 渲染组件（`@kaiyangjs/vue`）**与**算法/插件生态**清晰解耦。阅读本页即可快速建立全局 API 地图，了解从实例化、数据加载、交互变更到销毁的完整生命周期。
+Kaiyang 借鉴了 AntV X6 / G6 的分层 API 设计理念，将**无头图引擎（`@kaiyangjs/core`）**、**独立画布运行时（`@kaiyangjs/canvas`）**、**Vue 3 渲染组件（`@kaiyangjs/vue`）**与**算法/插件生态**清晰解耦。阅读本页即可快速建立全局 API 地图，了解从实例化、数据加载、交互变更到销毁的完整生命周期。
 
 ## 外部协议接入与 AntV X6 独立适配器
 
@@ -55,21 +55,21 @@ Kaiyang 将外部图协议与内核解耦，提供独立可发布适配器包 **
 
 Kaiyang 采用 Monorepo 分包发布，核心与渲染零冗余，所有能力按需引入：
 
-| 包名                                  | 定位                 | 典型场景                                                                                          | 体积/依赖特点                                   |
-| :------------------------------------ | :------------------- | :------------------------------------------------------------------------------------------------ | :---------------------------------------------- |
-| **`@kaiyangjs/core`**                 | 引擎微内核           | 文档协议、事务、撤销栈、样式引擎、分组/分区、Diff、LiveMetrics、i18n                              | 零 DOM 依赖，可运行于浏览器/Worker/Node         |
-| **`@kaiyangjs/scene`**                | 几何与场景图         | 平行边/正交折线/拐点路由、空间索引、语义 LOD、图元绘制原语                                        | 零框架依赖，纯 TS 数学与 2D/WebGL2 辅助         |
-| **`@kaiyangjs/canvas`**               | 框架无关画布渲染层   | 独立 Canvas2D / WebGL2 渲染管线与绘制原语，供自定义框架集成复用                                   | 零 Vue 依赖，纯浏览器 Canvas 渲染               |
-| **`@kaiyangjs/adapter-kit`**          | 框架桥接层           | 统一 Props 同步、受控选区与外部事件防循环桥接                                                     | 供 Vue/React 适配层复用                         |
-| **`@kaiyangjs/adapter-x6`**           | X6 协议与 API 适配器 | 独立 AntV X6 双向协议转换、Graph/View 适配与通用 `TopoProtocolAdapter` 契约                       | 零 Vue 依赖，仅依赖 `@kaiyangjs/core`，按需引入 |
-| **`@kaiyangjs/vue`**                  | Vue 3 渲染组件       | `<TopoView>`、双后端渲染管线、全套交互手势、8 个 `useTopo*` Composables                           | 仅 peer 依赖 `vue >= 3.4`                       |
-| **`@kaiyangjs/layout`**               | 确定性布局引擎       | `dagre` / `elk-layered` / `grid` / `force` / `circular` / `concentric` / `radial`、子图与增量布局 | 零 DOM，可放 Web Worker                         |
-| **`@kaiyangjs/preset-itnet`**         | IT 运维领域包        | 设备卡片模板、矢量图标集、安全域/网段/设备类型三维度与双语词典                                    | 开箱即用演示与生产模板                          |
-| **`@kaiyangjs/plugin-pathfinder`**    | 路径与搜索插件       | N 跳邻域提取、Yen K 最短路、多字段搜索、折叠祖先自动展开规划                                      | 纯函数 + 标准微内核插件                         |
-| **`@kaiyangjs/plugin-legend-filter`** | 动态图例与过滤       | 数据编码自动生成图例计数、预编译过滤谓词、ReDoS 安全正则执行器                                    | O(\|V\|+\|E\|) 实时过滤                         |
-| **`@kaiyangjs/plugin-minimap`**       | 鹰眼缩略图插件       | 视口矩形映射、点击/拖拽快速漫游                                                                   | 轻量无侵入                                      |
-| **`@kaiyangjs/plugin-ai-layout`**     | 内网私有 AI 布局     | 双向脱敏、外网硬熔断、`AiLayoutPlan` 确定性转译                                                   | 严禁公网数据外泄                                |
-| **`@kaiyangjs/plugin-tactical-plot`** | 独立战术标绘插件     | 8 类矢量态势图元、空心命中与锁定穿透、交错撤销及无头 SVG/PNG 导出                                 | 零 DOM，经 `PluginHost.canvasTools` 按需挂载    |
-| **`@kaiyangjs/collab-yjs`**           | CRDT 实时协同        | `InMemoryCollabHub`、`YjsCollabAdapter`、在线 Presence 与软锁                                     | 远端变更不污染本地撤销栈                        |
-| **`@kaiyangjs/export-svg`**           | 矢量 SVG 导出        | 四层语义 `<g>`、`<defs>` 符号复用、`escapeXml` 防 XSS                                             | 零 DOM，支持 Node 服务端导出                    |
-| **`@kaiyangjs/export-png`**           | 流式 PNG 导出        | 水平条带 + 列切片单 zlib 流编码、pHYs DPI 元数据、超限自动钳位                                    | 防万级大图 OOM                                  |
+| 包名                                  | 定位                   | 典型场景                                                                                                         | 体积/依赖特点                                               |
+| :------------------------------------ | :--------------------- | :--------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
+| **`@kaiyangjs/core`**                 | 引擎微内核             | 文档协议、事务、撤销栈、样式引擎、分组/分区、Diff、LiveMetrics、i18n                                             | 零 DOM 依赖，可运行于浏览器/Worker/Node                     |
+| **`@kaiyangjs/scene`**                | 几何与场景图           | 平行边/正交折线/拐点路由、空间索引、语义 LOD、图元绘制原语                                                       | 零框架依赖，纯 TS 数学与 2D/WebGL2 辅助                     |
+| **`@kaiyangjs/canvas`**               | 框架无关交互画布运行时 | 独立 Canvas2D / WebGL2 交互运行时（`createTopoCanvas`）、绘制原语及 8 个核心交互控制器，供原生 JS/React/Vue 复用 | 零 Vue 依赖，支持子路径 `./core`、`./scene`、`./export-png` |
+| **`@kaiyangjs/adapter-kit`**          | 框架桥接层             | 统一 Props 同步、受控选区与外部事件防循环桥接                                                                    | 供 Vue/React 适配层复用                                     |
+| **`@kaiyangjs/adapter-x6`**           | X6 协议与 API 适配器   | 独立 AntV X6 双向协议转换、Graph/View 适配与通用 `TopoProtocolAdapter` 契约                                      | 零 Vue 依赖，仅依赖 `@kaiyangjs/core`，按需引入             |
+| **`@kaiyangjs/vue`**                  | Vue 3 渲染组件         | `<TopoView>`、双后端渲染管线、全套交互手势、8 个 `useTopo*` Composables                                          | 仅 peer 依赖 `vue >= 3.4`                                   |
+| **`@kaiyangjs/layout`**               | 确定性布局引擎         | `dagre` / `elk-layered` / `grid` / `force` / `circular` / `concentric` / `radial`、子图与增量布局                | 零 DOM，可放 Web Worker                                     |
+| **`@kaiyangjs/preset-itnet`**         | IT 运维领域包          | 设备卡片模板、矢量图标集、安全域/网段/设备类型三维度与双语词典                                                   | 开箱即用演示与生产模板                                      |
+| **`@kaiyangjs/plugin-pathfinder`**    | 路径与搜索插件         | N 跳邻域提取、Yen K 最短路、多字段搜索、折叠祖先自动展开规划                                                     | 纯函数 + 标准微内核插件                                     |
+| **`@kaiyangjs/plugin-legend-filter`** | 动态图例与过滤         | 数据编码自动生成图例计数、预编译过滤谓词、ReDoS 安全正则执行器                                                   | O(\|V\|+\|E\|) 实时过滤                                     |
+| **`@kaiyangjs/plugin-minimap`**       | 鹰眼缩略图插件         | 视口矩形映射、点击/拖拽快速漫游                                                                                  | 轻量无侵入                                                  |
+| **`@kaiyangjs/plugin-ai-layout`**     | 内网私有 AI 布局       | 双向脱敏、外网硬熔断、`AiLayoutPlan` 确定性转译                                                                  | 严禁公网数据外泄                                            |
+| **`@kaiyangjs/plugin-tactical-plot`** | 独立战术标绘插件       | 8 类矢量态势图元、空心命中与锁定穿透、交错撤销及无头 SVG/PNG 导出                                                | 零 DOM，经 `PluginHost.canvasTools` 按需挂载                |
+| **`@kaiyangjs/collab-yjs`**           | CRDT 实时协同          | `InMemoryCollabHub`、`YjsCollabAdapter`、在线 Presence 与软锁                                                    | 远端变更不污染本地撤销栈                                    |
+| **`@kaiyangjs/export-svg`**           | 矢量 SVG 导出          | 四层语义 `<g>`、`<defs>` 符号复用、`escapeXml` 防 XSS                                                            | 零 DOM，支持 Node 服务端导出                                |
+| **`@kaiyangjs/export-png`**           | 流式 PNG 导出          | 水平条带 + 列切片单 zlib 流编码、pHYs DPI 元数据、超限自动钳位                                                   | 防万级大图 OOM                                              |

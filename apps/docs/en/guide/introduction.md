@@ -1,6 +1,6 @@
 # What is Kaiyang
 
-Kaiyang is an **enterprise-grade Vue 3 topology visualization engine** built for network operations, cloud infrastructure, microservice dependency maps, and security posture dashboards. Its strictly layered architecture decouples data transactions, spatial indexing, layout algorithms, domain templates, and Vue components—so you can embed a minimal read-only topology viewer or scale up to a collaborative, real-time telemetry workbench handling 10,000+ nodes.
+Kaiyang is a **framework-agnostic enterprise-grade WebGL2 / Canvas2D topology visualization engine** (with standalone runtime `@kaiyangjs/canvas` and official Vue 3 adapter `@kaiyangjs/vue`) built for network operations, cloud infrastructure, microservice dependency maps, and security posture dashboards. Its strictly layered architecture decouples data transactions, spatial indexing, layout algorithms, domain templates, and UI frameworks—so you can embed a minimal read-only topology viewer or scale up to a collaborative, real-time telemetry workbench handling 10,000+ nodes.
 
 ## Why Kaiyang
 
@@ -30,7 +30,7 @@ Kaiyang is engineered around four core principles:
 ## Browser & Runtime Requirements
 
 - **Browser**: Chrome `>= 90` (or Chromium-based Edge / Electron) with WebGL2 support; automatically falls back to Canvas2D when GPU or WebGL context is unavailable.
-- **Framework & Tooling**: Vue `>= 3.3`, TypeScript `>= 5.0`, Node.js `>= 20.0.0`.
+- **Framework & Tooling**: Works with Vanilla JS / React / Svelte (`@kaiyangjs/canvas`) and Vue `>= 3.3` (`@kaiyangjs/vue`), TypeScript `>= 5.0`, Node.js `>= 20.0.0`.
 
 ## Next Steps
 
