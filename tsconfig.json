@@ -15,6 +15,7 @@
     "paths": {
       "@kaiyangjs/core": ["packages/core/src/index.ts"],
       "@kaiyangjs/scene": ["packages/scene/src/index.ts"],
+      "@kaiyangjs/canvas": ["packages/canvas/src/index.ts"],
       "@kaiyangjs/layout": ["packages/layout/src/index.ts"],
       "@kaiyangjs/testing": ["packages/testing/src/index.ts"],
       "@kaiyangjs/adapter-kit": ["packages/adapter-kit/src/index.ts"],
