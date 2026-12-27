@@ -1,9 +1,18 @@
 import type { ElementId } from '@kaiyangjs/core';
 import { resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@kaiyangjs/scene';
-import type { MacroConstellationConfig } from './canvas-types';
+import type { MacroConstellationConfig, MacroConstellationVisualStyle } from './canvas-types';
+
+const VALID_VISUAL_STYLES = new Set<MacroConstellationVisualStyle>([
+  'orbital',
+  'observatory',
+  'micro-constellation',
+  'isometric-25d',
+  'nebula-glass',
+]);
 
 export interface NormalizedMacroConstellationConfig {
   enabled: boolean;
+  visualStyle: MacroConstellationVisualStyle;
   minNodeCount: number;
   bundleStrength: number;
   adaptiveEdgeAlpha: boolean;
@@ -30,6 +39,15 @@ export interface MacroLodState {
   showEscapeLabels: boolean;
 }
 
+export interface MacroClusterMemberDot {
+  /** 归一化圆内 X 坐标（-1..1） */
+  nx: number;
+  /** 归一化圆内 Y 坐标（-1..1） */
+  ny: number;
+  /** 节点语义状态，用于微缩星云点阵着色 */
+  status: 'ok' | 'warn' | 'critical';
+}
+
 export interface MacroClusterEntry {
   id: string;
   /** 若该聚簇来源于文档分组，则保存对应的分组 ElementId，便于交互命中与聚光灯高亮 */
@@ -42,6 +60,8 @@ export interface MacroClusterEntry {
   alertCount: number;
   warnCount: number;
   accentColor: string;
+  /** 采样后的真实成员相对坐标（用于微缩星云与星环内部微星点渲染） */
+  memberDots?: readonly MacroClusterMemberDot[];
 }
 
 export type MacroEscapeLevel = 'none' | 'hub' | 'warn' | 'critical';
@@ -137,6 +157,7 @@ export function normalizeMacroConstellationConfig(
   if (input === true) {
     return {
       enabled: true,
+      visualStyle: 'orbital',
       minNodeCount: 0,
       bundleStrength: 0.62,
       adaptiveEdgeAlpha: true,
@@ -148,6 +169,8 @@ export function normalizeMacroConstellationConfig(
     };
   }
   if (input.enabled === false) return null;
+  const visualStyle: MacroConstellationVisualStyle =
+    input.visualStyle && VALID_VISUAL_STYLES.has(input.visualStyle) ? input.visualStyle : 'orbital';
   const rawBundle =
     typeof input.bundleStrength === 'number' && Number.isFinite(input.bundleStrength) ? input.bundleStrength : 0.62;
   const rawMinNodes =
@@ -164,6 +187,7 @@ export function normalizeMacroConstellationConfig(
       : 8;
   return {
     enabled: true,
+    visualStyle,
     minNodeCount: rawMinNodes,
     bundleStrength: Math.max(0, Math.min(0.9, rawBundle)),
     adaptiveEdgeAlpha: input.adaptiveEdgeAlpha ?? true,

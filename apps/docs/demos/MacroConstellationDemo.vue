@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
-import { ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 import {
   TOPO_PROTOCOL_VERSION,
   VIEW_KEY_NONE,
@@ -12,10 +12,71 @@ import {
   type Vec2,
   type ViewportState,
 } from '@kaiyangjs/core';
-import { DEFAULT_LOD_THRESHOLDS, TopoView, type DrillDownExternalMode, type DrillDownOptions } from '@kaiyangjs/vue';
+import {
+  DEFAULT_LOD_THRESHOLDS,
+  DEFAULT_VIEW_3D_CONFIG,
+  TopoView,
+  type DrillDownExternalMode,
+  type DrillDownOptions,
+  type MacroConstellationConfig,
+  type MacroConstellationVisualStyle,
+  type ViewMode,
+} from '@kaiyangjs/vue';
 import { itNetPack } from '@kaiyangjs/preset-itnet';
 
 const { topoTheme, topoLocale } = useDemoTheme();
+
+interface StylePresetMeta {
+  id: MacroConstellationVisualStyle;
+  label: string;
+  tag: string;
+  theme: 'light' | 'dark';
+  viewMode: ViewMode;
+  desc: string;
+}
+
+const STYLE_PRESETS: readonly StylePresetMeta[] = [
+  {
+    id: 'orbital',
+    label: '方案一 · 轨道星环',
+    tag: '默认',
+    theme: 'light',
+    viewMode: '2d',
+    desc: '浅色极简磨砂气泡 + 分段健康比例环 + 柔和吸附光弧',
+  },
+  {
+    id: 'observatory',
+    label: '方案二 · 深空指挥台',
+    tag: '暗黑',
+    theme: 'dark',
+    viewMode: '2d',
+    desc: '深空极坐标雷达网 + 霓虹星环 + 聚焦准星框与故障波纹',
+  },
+  {
+    id: 'micro-constellation',
+    label: '方案三 · 微缩星云',
+    tag: '点阵',
+    theme: 'light',
+    viewMode: '2d',
+    desc: '圆盘内直接呈现真实成员微缩点阵与内部连接，消除“有线无点”违和感',
+  },
+  {
+    id: 'isometric-25d',
+    label: '方案四 · 2.5D 等距分层',
+    tag: '2.5D',
+    theme: 'light',
+    viewMode: '2.5d',
+    desc: '立体悬浮圆盘 + 区域垫层 + 垂直故障信标 + 空中飞弧',
+  },
+  {
+    id: 'nebula-glass',
+    label: '方案六 · 液态玻璃星云',
+    tag: '星云',
+    theme: 'dark',
+    viewMode: '2d',
+    desc: '深空星云光雾 + 磨砂高光玻璃球体 + 光学弥散流光弧线',
+  },
+];
 
 function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
   // 分组节点数量跨度极大（8 节点极小高外联簇 ~ 220 节点超大高内联簇），并内置热点高连线节点
@@ -185,9 +246,9 @@ function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
       protocolVersion: TOPO_PROTOCOL_VERSION,
       id: 'doc-macro-demo',
       meta: {
-        title: '宏观星图演示（大小簇下钻对比）',
+        title: '宏观星图演示（5 种视觉方案对比）',
         createdAt: '2026-12-22T00:00:00Z',
-        updatedAt: '2026-12-22T00:00:00Z',
+        updatedAt: '2026-12-27T00:00:00Z',
         domainPacks: [{ name: itNetPack.name, version: itNetPack.version }],
         revision: 1,
       },
@@ -237,6 +298,9 @@ const built = buildConstellationDoc();
 const doc = shallowRef<TopoDocument>(built.doc);
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const enabled = ref(true);
+/** 默认采用方案一（轨道星环） */
+const visualStyle = ref<MacroConstellationVisualStyle>('orbital');
+const viewMode = ref<ViewMode>('2d');
 const lodLevel = ref(0);
 const zoom = ref(0.2);
 const drillDownGroupId = ref<ElementId | null>(null);
@@ -249,6 +313,24 @@ const drillDownOptions = ref<DrillDownOptions>({
   fitExcludeExternalStubs: true,
 });
 let alertCursor = 0;
+
+const activePreset = computed(() => STYLE_PRESETS.find((p) => p.id === visualStyle.value) ?? STYLE_PRESETS[0]!);
+
+const effectiveTheme = computed<'light' | 'dark'>(() => activePreset.value.theme || topoTheme.value);
+
+const macroConfig = computed<boolean | MacroConstellationConfig>(() => {
+  if (!enabled.value) return false;
+  return {
+    enabled: true,
+    visualStyle: visualStyle.value,
+  };
+});
+
+function selectPreset(preset: StylePresetMeta) {
+  visualStyle.value = preset.id;
+  viewMode.value = preset.viewMode;
+  enabled.value = true;
+}
 
 function onViewportChange(vp: ViewportState) {
   zoom.value = vp.zoom;
@@ -284,6 +366,20 @@ function toggleDenseFade() {
 
 <template>
   <div class="mc-demo">
+    <div class="bar preset-bar">
+      <span class="sub-label">视觉方案：</span>
+      <button
+        v-for="p in STYLE_PRESETS"
+        :key="p.id"
+        class="demo-btn preset-btn"
+        :class="{ active: visualStyle === p.id }"
+        :title="p.desc"
+        @click="selectPreset(p)"
+      >
+        {{ p.label }}
+        <span class="preset-tag">{{ p.tag }}</span>
+      </button>
+    </div>
     <div class="bar">
       <button class="demo-btn" :class="{ active: enabled }" @click="enabled = !enabled">
         {{ enabled ? '宏观星图：开' : '宏观星图：关' }}
@@ -350,20 +446,25 @@ function toggleDenseFade() {
         高密淡化：{{ (drillDownOptions.denseEdgeThreshold ?? 80) > 0 ? '开' : '关' }}
       </button>
     </div>
-    <div class="stage">
+    <div class="stage" :class="{ 'is-dark-stage': effectiveTheme === 'dark' }">
       <TopoView
         ref="topoRef"
-        :theme="topoTheme"
+        :theme="effectiveTheme"
         :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :min-zoom="0.04"
         :lod-config="DEFAULT_LOD_THRESHOLDS"
-        :macro-constellation="enabled"
+        :macro-constellation="macroConfig"
+        v-model:view-mode="viewMode"
+        :view3d-config="DEFAULT_VIEW_3D_CONFIG"
         v-model:drill-down-group-id="drillDownGroupId"
         :drill-down-options="drillDownOptions"
         @viewport-change="onViewportChange"
       />
+      <div class="preset-hint" :class="{ 'is-dark': effectiveTheme === 'dark' }">
+        <strong>{{ activePreset.label }}</strong> · {{ activePreset.desc }}
+      </div>
     </div>
   </div>
 </template>
@@ -372,7 +473,7 @@ function toggleDenseFade() {
 .mc-demo {
   display: flex;
   flex-direction: column;
-  height: 520px;
+  height: 580px;
   border: 1px solid var(--tk-demo-border);
   border-radius: 8px;
   overflow: hidden;
@@ -385,6 +486,9 @@ function toggleDenseFade() {
   padding: 8px 12px;
   background: var(--tk-demo-bar-bg);
 }
+.preset-bar {
+  border-bottom: 1px solid var(--tk-demo-border);
+}
 .sub-bar {
   border-top: 1px solid var(--tk-demo-border);
   padding: 6px 12px;
@@ -394,6 +498,9 @@ function toggleDenseFade() {
   color: var(--tk-demo-muted);
 }
 .demo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 4px 9px;
   border-radius: 6px;
   border: 1px solid var(--tk-demo-btn-border);
@@ -406,6 +513,15 @@ function toggleDenseFade() {
   border-color: #0284c7;
   background: #0284c7;
   color: #fff;
+}
+.preset-tag {
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.2);
+}
+.demo-btn.active .preset-tag {
+  background: rgba(255, 255, 255, 0.24);
 }
 .sep {
   color: var(--tk-demo-muted);
@@ -420,7 +536,29 @@ function toggleDenseFade() {
   color: #0284c7;
 }
 .stage {
+  position: relative;
   flex: 1;
   min-height: 0;
+}
+.stage.is-dark-stage {
+  background: #090e1a;
+}
+.preset-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #334155;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.preset-hint.is-dark {
+  background: rgba(15, 23, 42, 0.85);
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
 }
 </style>

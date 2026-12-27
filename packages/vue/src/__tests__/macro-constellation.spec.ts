@@ -36,6 +36,13 @@ describe('macro-constellation LOD & bundling helpers', () => {
     expect(defaults.bundleStrength).toBeCloseTo(0.62, 2);
     expect(defaults.showClusterBubbles).toBe(true);
     expect(defaults.enableVisualEscape).toBe(true);
+    expect(defaults.visualStyle).toBe('orbital');
+
+    const styled = normalizeMacroConstellationConfig({ visualStyle: 'micro-constellation' })!;
+    expect(styled.visualStyle).toBe('micro-constellation');
+
+    const invalidStyled = normalizeMacroConstellationConfig({ visualStyle: 'unknown-style' as never })!;
+    expect(invalidStyled.visualStyle).toBe('orbital');
 
     const clamped = normalizeMacroConstellationConfig({
       bundleStrength: 2.5,
@@ -1050,5 +1057,138 @@ describe('macro-constellation LOD & bundling helpers', () => {
         snapshot: mockSnap,
       })
     ).toBe('g-small');
+  });
+
+  it('renders all 5 visualStyle presets cleanly with memberDots and isometric fault beacons', () => {
+    const styles = ['orbital', 'observatory', 'micro-constellation', 'isometric-25d', 'nebula-glass'] as const;
+    for (const visualStyle of styles) {
+      const drawnTexts: string[] = [];
+      const mockCtx = {
+        save: vi.fn(),
+        restore: vi.fn(),
+        setTransform: vi.fn(),
+        beginPath: vi.fn(),
+        arc: vi.fn(),
+        ellipse: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        quadraticCurveTo: vi.fn(),
+        closePath: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+        fillRect: vi.fn(),
+        setLineDash: vi.fn(),
+        createRadialGradient: () => ({ addColorStop: vi.fn() }),
+        createLinearGradient: () => ({ addColorStop: vi.fn() }),
+        measureText: (t: string) => ({ width: t.length * 7 }),
+        fillText: (t: string) => {
+          drawnTexts.push(t);
+        },
+        globalAlpha: 1,
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        lineCap: 'butt',
+        font: '',
+        textAlign: 'left',
+        textBaseline: 'alphabetic',
+        shadowColor: '',
+        shadowBlur: 0,
+        shadowOffsetY: 0,
+      } as unknown as CanvasRenderingContext2D;
+
+      const c1 = {
+        id: 'grp:g1',
+        groupId: 'g1',
+        label: '华东核心区',
+        cx: 1500,
+        cy: 1500,
+        worldRadius: 200,
+        memberCount: 120,
+        alertCount: 2,
+        warnCount: 1,
+        accentColor: '#38BDF8',
+        memberDots: [
+          { nx: -0.3, ny: -0.2, status: 'critical' as const },
+          { nx: 0.2, ny: 0.3, status: 'warn' as const },
+          { nx: 0.4, ny: -0.1, status: 'ok' as const },
+        ],
+      };
+      const c2 = {
+        id: 'grp:g2',
+        groupId: 'g2',
+        label: '支付网关',
+        cx: 3500,
+        cy: 1500,
+        worldRadius: 180,
+        memberCount: 64,
+        alertCount: 0,
+        warnCount: 0,
+        accentColor: '#34D399',
+        memberDots: [{ nx: 0.1, ny: -0.2, status: 'ok' as const }],
+      };
+      const cfg = normalizeMacroConstellationConfig({ enabled: true, visualStyle })!;
+      const mockSnap = { nodes: [], edges: [] } as never;
+
+      renderMacroConstellationOverlay({
+        ctx: mockCtx,
+        opts: {
+          pixelWidth: 1200,
+          pixelHeight: 800,
+          dpr: 1,
+          tx: 0,
+          ty: 0,
+          zoom: 0.2,
+          includeOverlays: true,
+          webglOverlayOnly: false,
+        },
+        frame: {
+          config: cfg,
+          lodState: computeMacroLodState(0.2, DEFAULT_LOD_THRESHOLDS, cfg),
+          clusters: [c1, c2],
+          clusterById: new Map([
+            ['grp:g1', c1],
+            ['grp:g2', c2],
+          ]),
+          clusterLinks: [
+            {
+              id: 'agg:mc:grp:g1|grp:g2',
+              sourceClusterId: 'grp:g1',
+              targetClusterId: 'grp:g2',
+              sourceGroupId: 'g1',
+              targetGroupId: 'g2',
+              edgeCount: 12,
+              alertEdgeCount: 2,
+              warnEdgeCount: 1,
+              trunkEdgeCount: 12,
+            },
+          ],
+          clusterAdjacency: new Map([
+            ['grp:g1', new Set(['grp:g2'])],
+            ['grp:g2', new Set(['grp:g1'])],
+          ]),
+          nodeClusterMap: new Map(),
+          escapedNodes: [],
+          escapedNodeSet: new Set(),
+          graphCenter: { x: 2500, y: 1500 },
+          densityAlphaMul: 1,
+          totalAlertCount: 2,
+          totalWarnCount: 1,
+          hasCriticalAlerts: true,
+        },
+        snapshot: mockSnap,
+        isLightTheme: visualStyle !== 'observatory' && visualStyle !== 'nebula-glass',
+        flowPhase: 0.3,
+        selectedSet: new Set(['g1']),
+        dimSet: new Set(),
+      });
+
+      expect(drawnTexts.some((t) => t.includes('华东核心区'))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes('支付网关'))).toBe(true);
+      if (visualStyle === 'isometric-25d') {
+        expect(drawnTexts).toContain('! 2');
+      }
+      expect(getMacroRenderedHits(mockSnap)?.orbs.length).toBe(2);
+    }
   });
 });

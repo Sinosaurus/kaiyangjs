@@ -2,7 +2,13 @@
 
 **适用场景**：既要让团队成员在浏览器中多人实时协同编辑同一张拓扑图，又要支持把编辑好的拓扑图一键导出为可二次编辑的矢量 SVG 或 2x 高清打印级 PNG。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="ExportAndCollabCanvasDemo.vue" title="export-and-collab（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="ExportCollabDemo.vue" title="双屏 CRDT 实时协同与 SVG / 2x PNG 导出" description="在左右任一画布拖动节点、折叠分组或修改路由，另一侧实时同步；点击顶部按钮可直接下载矢量 SVG 或 2x 高清分块 PNG。" />
 

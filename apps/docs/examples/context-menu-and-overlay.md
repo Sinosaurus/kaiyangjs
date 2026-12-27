@@ -2,7 +2,13 @@
 
 **适用场景**：构建完整企业级拓扑编辑器时，通常需要在画布之上叠加自定义悬浮工具栏（撤销/重做/缩放）、右下角实时鹰眼缩略图，以及**按右键命中目标精准过滤**的上下文菜单（点节点只显示节点操作，点连线只显示路由操作，点空白画布支持就地新建节点）。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="ContextMenuAndOverlayCanvasDemo.vue" title="context-menu-and-overlay（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo vue="ContextMenuOverlayDemo.vue" title="上下文敏感右键菜单 + #overlay 工具栏 + Minimap 鹰眼" description="右键点击节点、连线、分组或空白画布体验不同上下文菜单；点击右下角鹰眼缩略图任意位置可快速跳转主画布视口。" />
 

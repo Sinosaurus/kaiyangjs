@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ElementId, TelemetrySnapshot } from '@kaiyangjs/core';
 import type { MinimapProjection } from '@kaiyangjs/plugin-minimap';
-import type { DrillDownOptions } from '@kaiyangjs/vue';
+import type { DrillDownOptions, MacroConstellationVisualStyle } from '@kaiyangjs/vue';
 import UiIcon from '../UiIcon.vue';
 
 export interface LegendDisplayItem {
@@ -22,6 +22,7 @@ export type LodTierId = 'L0' | 'L1' | 'L2' | 'L3' | 'L3+';
 defineProps<{
   light: boolean;
   macroConstellation: boolean;
+  macroVisualStyle?: MacroConstellationVisualStyle;
   drillDownGroupId: ElementId | null;
   drillDownOptions: DrillDownOptions;
   activeLodTier: LodTierId;
@@ -66,6 +67,7 @@ const emit = defineEmits<{
   'focus-macro-alert': [];
   'reset-macro': [];
   'exit-macro': [];
+  'select-macro-style': [style: MacroConstellationVisualStyle];
   'drill-quick': [kind: 'tiny' | 'mega'];
   'update-drill-options': [patch: Partial<DrillDownOptions>];
   'stop-live-telemetry': [];
@@ -86,6 +88,14 @@ const emit = defineEmits<{
 }>();
 
 const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
+
+const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; label: string }> = [
+  { id: 'orbital', label: '轨道星环' },
+  { id: 'observatory', label: '深空雷达' },
+  { id: 'micro-constellation', label: '微缩星云' },
+  { id: 'isometric-25d', label: '2.5D分层' },
+  { id: 'nebula-glass', label: '液态星云' },
+];
 </script>
 
 <template>
@@ -97,6 +107,18 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
     <span v-if="macroConstellation" class="mode-pill">
       <UiIcon name="sparkle" :size="12" /> {{ t('stage.macroLabel', { tier: activeLodTier, groups: groupCount })
       }}{{ macroAlertCount > 0 ? t('stage.macroAlerts', { n: macroAlertCount }) : '' }}
+      <span class="mode-pill-sep"></span>
+      <button
+        v-for="preset in MACRO_STYLE_PRESETS"
+        :key="preset.id"
+        type="button"
+        class="mode-pill-x"
+        :class="{ active: (macroVisualStyle ?? 'orbital') === preset.id }"
+        @click="emit('select-macro-style', preset.id)"
+      >
+        {{ preset.label }}
+      </button>
+      <span class="mode-pill-sep"></span>
       <button
         type="button"
         class="mode-pill-x"

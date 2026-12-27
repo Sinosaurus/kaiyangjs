@@ -218,6 +218,7 @@ describe('macro-constellation-model & scene-render-cache', () => {
       maxEscapeLabels: 18,
       alertAttrKeys: ['severity', 'status', 'alertLevel'],
       hubMinDegree: 8,
+      visualStyle: 'orbital',
     });
     expect(
       normalizeMacroConstellationConfig({
@@ -238,6 +239,7 @@ describe('macro-constellation-model & scene-render-cache', () => {
       maxEscapeLabels: 80,
       alertAttrKeys: ['customLevel'],
       hubMinDegree: 2,
+      visualStyle: 'orbital',
     });
   });
 

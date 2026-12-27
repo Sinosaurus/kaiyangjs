@@ -2,6 +2,14 @@
 
 对标 AntV X6 **边 · 样式**，展示默认实线、粗红告警连线、虚线与点划线等多种线型配置，并演示如何通过 `edgeWidthScale` 全局调节所有连线粗细，以及在密集连线场景下开启 `focusMode` 降低视觉干扰。
 
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="EdgeStylingCanvasDemo.vue" title="edge-styling（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
+
 <demo
   vue="EdgeStylingDemo.vue"
   title="连线样式、全局线宽与焦点模式"

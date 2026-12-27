@@ -1,9 +1,28 @@
-# 2D / 2.5D Isometric View Switching
+# 2D / 2.5D Isometric View
 
-Demonstrates smooth `v-model:viewMode` transitions between flat 2D and tilted 2.5D isometric projection, with extruded group platforms, floating node shadows, 3D flying arcs, and crisp billboard labels.
+**Use Case**: Smoothly toggle between flat **2D** and isometric **2.5D** views for NOC screens, layered network overviews, and cross-group link inspection while preserving crisp billboard text, flying arcs, and accurate hit-testing.
+
+## Native Implementation (`@kaiyangjs/canvas`)
+
+Implemented directly with `createTopoCanvas` and `update({ viewMode, view3D })` from `@kaiyangjs/canvas` (zero `@kaiyangjs/vue` dependency):
+
+<demo
+  vue="View25DCanvasDemo.vue"
+  title="2D / 2.5D Isometric View (Canvas Runtime)"
+  description="Zero @kaiyangjs/vue dependency: toggle 2D and 2.5D modes and tune pitch, yaw, elevation, and arc lift via createTopoCanvas."
+/>
+
+## Vue 3 Implementation (`@kaiyangjs/vue`)
 
 <demo
   vue="View25DDemo.vue"
-  title="2D / 2.5D Isometric Projection and Pitch/Yaw Controls"
-  description="Switch between 2D and 2.5D views and tune pitch, yaw, node elevation, platform extrusion, and arc lift live."
+  title="2D / 2.5D Isometric View"
+  description="Toggle 2D and 2.5D modes to preview smooth transitions, and drag sliders to adjust pitch, yaw, elevation, arc lift, and billboarding."
 />
+
+## Key Highlights
+
+- **Pure-Math Projection**: Projection matrices, unprojection, and `computeProjectedFitCamera` live in `@kaiyangjs/scene`.
+- **Layered Depth**: Extruded group/zone slabs, floating node shadows, and lifted 3D flying arcs.
+- **Billboard Mode (`billboardNodes`)**: Keeps node cards facing the screen plane for crisp text.
+- **Dual-Mode Dispatch**: Automatically switches to high-precision Canvas2D in 2.5D and restores WebGL2 in 2D.

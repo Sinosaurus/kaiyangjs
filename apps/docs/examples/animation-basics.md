@@ -6,6 +6,14 @@
 2. **五种节点动效**：`pulse`（脉冲光晕）、`ripple`（水波纹扩散）、`breathe`（呼吸缩放）、`shake`（告警抖动）、`rotate-ring`（旋转扫描环），支持通过 `:node-animations` 或 `node.attrs.animation` 独立为任意节点绑定；
 3. **平滑相机漫游**：`focusNode` / `fitView` / `zoomToCenter` / `setCamera` 支持 `{ animate: true, durationMs, easing }` 平滑缓动过渡，且在用户手动拖拽或滚轮缩放时自动中断让权。
 
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="AnimationBasicsCanvasDemo.vue" title="animation-basics（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
+
 <demo
   vue="AnimationBasicsDemo.vue"
   title="连线流光、节点动效与平滑视口漫游"

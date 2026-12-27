@@ -2,6 +2,14 @@
 
 Demonstrates `:confirm-delete` on `<TopoView>` to guard against accidental deletion on `Delete` / `Backspace` or `topoRef.requestDelete(ids?)`.
 
+## Native Implementation (`@kaiyangjs/canvas`)
+
+Use `createTopoCanvas` directly without Vue (easily reused in React `useEffect`, Svelte, or plain DOM):
+
+<demo vue="DeleteConfirmCanvasDemo.vue" title="delete-confirm (Canvas Runtime)" description="Zero @kaiyangjs/vue: Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
+
+## Vue 3 Implementation (`@kaiyangjs/vue`)
+
 <demo
   vue="DeleteConfirmDemo.vue"
   title="Delete Confirmation Dialog for Nodes and Edges"

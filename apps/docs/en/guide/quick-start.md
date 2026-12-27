@@ -1,14 +1,55 @@
 # Quick Start
 
-Pick the minimal package combination for your use case and get your first interactive Vue 3 topology running in 5 minutes.
+Kaiyang is a framework-agnostic topology engine. Choose the integration entry that fits your stack and get your first interactive topology running in 5 minutes:
+
+- **Framework-agnostic / Vanilla JS / React / Svelte**: Use `createTopoCanvas` from `@kaiyangjs/canvas` (includes `core`, `scene`, and `export-png`).
+- **Vue 3**: Use the `<TopoView>` component and composables from `@kaiyangjs/vue` (includes all 7 core runtime packages).
+- **Node.js / Web Worker (Headless)**: Install `@kaiyangjs/core` only (zero-DOM kernel).
 
 ## Install by Scenario
 
-Kaiyang follows a strict modular packaging strategy. Choose packages based on whether you are building a **read-only dashboard** or a **full editing & analysis workbench**:
+### Scenario A: Framework-Agnostic / Vanilla JS / React / Svelte
 
-### Scenario A: Read-Only Viewer / Monitoring Dashboard (Single-Package Install)
+```bash
+pnpm add @kaiyangjs/canvas
+```
 
-Install just **`@kaiyangjs/vue`**. It automatically includes all 7 core runtime packages (`core`, `scene`, `canvas`, `layout`, `export-png`, `export-svg`, `adapter-kit`) with subpath re-exports, and any unused sub-package is completely tree-shaken:
+Mount directly onto any `HTMLElement` with `createTopoCanvas` (zero Vue required) to get dual WebGL2/Canvas2D rendering, pan/zoom, node dragging, selection, keyboard shortcuts, and `ResizeObserver` support:
+
+```ts
+import { createTopoCanvas } from '@kaiyangjs/canvas';
+import { createTopoEngine, VIEW_KEY_NONE } from '@kaiyangjs/canvas/core';
+
+const base = createTopoEngine().getDocument();
+const canvas = createTopoCanvas(document.getElementById('topo')!, {
+  document: {
+    ...base,
+    id: 'demo-standalone',
+    graph: {
+      ...base.graph,
+      nodes: [
+        { id: 'gw', type: 'default-node', label: 'Core Gateway', groupId: null, attrs: {} },
+        { id: 'sw', type: 'default-node', label: 'Dist Switch', groupId: null, attrs: {} },
+      ],
+      edges: [
+        { id: 'e1', type: 'default-edge', source: 'gw', target: 'sw', label: '10Gbps', directed: true, attrs: {} },
+      ],
+    },
+    views: {
+      [VIEW_KEY_NONE]: {
+        ...base.views[VIEW_KEY_NONE]!,
+        positions: { gw: [160, 180], sw: [440, 180] },
+      },
+    },
+  },
+  theme: 'dark',
+  onSelectionChange: (ids) => console.log('selected:', ids),
+});
+```
+
+### Scenario B: Vue 3 (Single-Package Install)
+
+If you use Vue 3, install just **`@kaiyangjs/vue`**. It automatically includes all 7 core runtime packages (`core`, `scene`, `canvas`, `layout`, `export-png`, `export-svg`, `adapter-kit`) with subpath re-exports, and any unused sub-package is completely tree-shaken:
 
 ```bash
 pnpm add @kaiyangjs/vue
@@ -22,29 +63,14 @@ import { exportDocumentToSvg } from '@kaiyangjs/vue/export-svg';
 import { runLayeredLayout } from '@kaiyangjs/vue/layout';
 ```
 
-To use the official IT network device cards and security-zone preset, add the domain pack:
+### Scenario C: Optional Domain Preset & Plugins
+
+Layer domain presets and plugins on top of either `@kaiyangjs/canvas` or `@kaiyangjs/vue`:
 
 ```bash
-pnpm add @kaiyangjs/preset-itnet
-```
-
-::: tip Bundle Size Reference (Measured ESM + Gzip)
-- Core rendering pipeline (unused layout and export sub-packages are tree-shaken): ~**87.5 kB gzip**
-- `@kaiyangjs/preset-itnet`: ~**3.8 kB gzip**
-- `@kaiyangjs/vue/layout`: ~**9.0 kB gzip** (only bundled when imported for client-side automatic layout)
-- `@kaiyangjs/vue/export-svg` / `@kaiyangjs/vue/export-png`: ~**2.8 kB** / **3.3 kB gzip** (recommended to lazy-load via dynamic `import()` on export click)
-:::
-
-### Scenario B: Full Topology Editing & Analysis Workbench
-
-Layer the domain preset and optional plugins on top of `@kaiyangjs/vue`:
-
-```bash
-pnpm add @kaiyangjs/vue @kaiyangjs/preset-itnet \
+pnpm add @kaiyangjs/preset-itnet \
   @kaiyangjs/plugin-pathfinder @kaiyangjs/plugin-legend-filter
 ```
-
-_(For framework-agnostic Canvas / WebGL2 apps, install just `pnpm add @kaiyangjs/canvas`, which includes `core`, `scene`, and `export-png` subpath re-exports.)_
 
 ## Your First Topology
 

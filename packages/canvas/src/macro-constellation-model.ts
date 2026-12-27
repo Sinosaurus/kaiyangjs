@@ -17,6 +17,7 @@ import {
   ScreenSpaceCollisionGrid,
   type MacroClusterEntry,
   type MacroClusterLink,
+  type MacroClusterMemberDot,
   type MacroClusterSummary,
   type MacroConstellationFrame,
   type MacroEscapedNode,
@@ -38,6 +39,7 @@ export {
   ScreenSpaceCollisionGrid,
   type MacroClusterEntry,
   type MacroClusterLink,
+  type MacroClusterMemberDot,
   type MacroClusterSummary,
   type MacroConstellationFrame,
   type MacroEscapedNode,
@@ -135,6 +137,7 @@ function computeClusterTopology(params: {
       warnCount: number;
       accentColor: string;
       nodes: PickableNode[];
+      nodePoints: Array<{ cx: number; cy: number; status: 'ok' | 'warn' | 'critical' }>;
     }
   >();
 
@@ -218,6 +221,7 @@ function computeClusterTopology(params: {
         warnCount: 0,
         accentColor: customColor ?? palette[hashString(clusterId) % palette.length]!,
         nodes: [],
+        nodePoints: [],
       };
       accMap.set(clusterId, acc);
     }
@@ -232,6 +236,11 @@ function computeClusterTopology(params: {
     if (esc.level === 'critical') acc.alertCount += 1;
     else if (esc.level === 'warn') acc.warnCount += 1;
     acc.nodes.push(pn);
+    acc.nodePoints.push({
+      cx,
+      cy,
+      status: esc.level === 'critical' ? 'critical' : esc.level === 'warn' ? 'warn' : 'ok',
+    });
   }
 
   escapedNodes.sort((a, b) => b.score - a.score);
@@ -248,6 +257,43 @@ function computeClusterTopology(params: {
     const cy = acc.sumY / acc.memberCount;
     const span = Math.hypot(acc.maxX - acc.minX, acc.maxY - acc.minY) * 0.45;
     const worldRadius = Math.max(90, Math.min(480, Math.max(span, Math.sqrt(acc.memberCount) * 34)));
+
+    // 采样最多 84 个成员节点并映射到单位圆内，优先保留所有故障/告警点（供微缩星云与轨道微星点渲染）
+    const maxDots = 84;
+    const halfW = Math.max(1, (acc.maxX - acc.minX) * 0.52);
+    const halfH = Math.max(1, (acc.maxY - acc.minY) * 0.52);
+    const memberDots: MacroClusterMemberDot[] = [];
+    const pts = acc.nodePoints;
+    const specialIdx: number[] = [];
+    const normalIdx: number[] = [];
+    for (let k = 0; k < pts.length; k++) {
+      if (pts[k]!.status !== 'ok') specialIdx.push(k);
+      else normalIdx.push(k);
+    }
+    const chosenIdx: number[] = [];
+    for (let k = 0; k < specialIdx.length && chosenIdx.length < maxDots; k++) {
+      chosenIdx.push(specialIdx[k]!);
+    }
+    const remain = maxDots - chosenIdx.length;
+    if (remain > 0 && normalIdx.length > 0) {
+      const stride = Math.max(1, normalIdx.length / remain);
+      for (let k = 0; k < remain && Math.floor(k * stride) < normalIdx.length; k++) {
+        chosenIdx.push(normalIdx[Math.floor(k * stride)]!);
+      }
+    }
+    for (let k = 0; k < chosenIdx.length; k++) {
+      const pt = pts[chosenIdx[k]!]!;
+      let nx = pts.length === 1 ? 0 : (pt.cx - cx) / halfW;
+      let ny = pts.length === 1 ? 0 : (pt.cy - cy) / halfH;
+      const dist = Math.hypot(nx, ny);
+      if (dist > 0.8) {
+        const s = 0.8 / dist;
+        nx *= s;
+        ny *= s;
+      }
+      memberDots.push({ nx, ny, status: pt.status });
+    }
+
     const entry: MacroClusterEntry = {
       id: acc.id,
       groupId: acc.groupId,
@@ -259,6 +305,7 @@ function computeClusterTopology(params: {
       alertCount: acc.alertCount,
       warnCount: acc.warnCount,
       accentColor: acc.accentColor,
+      memberDots,
     };
     clusters.push(entry);
     clusterById.set(entry.id, entry);

@@ -1,6 +1,6 @@
 # Topology Examples Gallery
 
-Benchmarking against AntV X6's **5 categories and 16 subcategories** plus Kaiyang's enterprise extensions, this gallery offers **40 live, interactive Vue 3 examples**. Every example runs on Kaiyang's real public APIs with inspectable, editable SFC source code.
+Benchmarking against AntV X6's **5 categories and 16 subcategories** plus Kaiyang's enterprise extensions, this gallery offers **40 example pages**. Every page presents the **native framework-agnostic implementation (`@kaiyangjs/canvas`) first**, followed directly by the **Vue 3 implementation (`@kaiyangjs/vue`)** for side-by-side comparison and easy extension to React and other frameworks.
 
 ## Showcase
 

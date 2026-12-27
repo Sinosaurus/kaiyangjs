@@ -1,14 +1,55 @@
 # 快速上手
 
-这一页将带你按实际业务场景选择最小依赖组合，并在 5 分钟内跑通第一张可交互的 Vue 3 拓扑图。
+Kaiyang 是框架无关的拓扑引擎，你可以根据技术栈自由选择接入方式，在 5 分钟内跑通第一张可交互拓扑图：
+
+- **框架无关 / 原生 JS / React / Svelte**：使用 `@kaiyangjs/canvas` 提供的 `createTopoCanvas`（内置 `core`、`scene`、`export-png`）。
+- **Vue 3 项目**：使用 `@kaiyangjs/vue` 提供的 `<TopoView>` 组件与 Composables（内置全部 7 个核心运行时子包）。
+- **纯 Node.js / Web Worker**：仅安装 `@kaiyangjs/core`（零 DOM 无头内核）。
 
 ## 按场景安装依赖
 
-Kaiyang 采用严格按需拆包策略。你可以根据自己的页面是 **纯只读展示** 还是 **完整编辑工作台** 来决定安装哪些包：
+### 场景 A：无框架 / 原生 JS / React / Svelte
 
-### 场景 A：纯展示 / 监控大屏（单包开箱即用）
+```bash
+pnpm add @kaiyangjs/canvas
+```
 
-只需安装 **`@kaiyangjs/vue`** 一个包，即可自动包含 `core`、`scene`、`canvas`、`layout`、`export-png`、`export-svg`、`adapter-kit` 全部 7 个核心运行时子包（支持子路径按需导入，未消费的子包会在打包时完整 tree-shaking）：
+通过 `createTopoCanvas` 直接挂载到任意 `HTMLElement`（无需 Vue），开箱获得 WebGL2/Canvas2D 双后端、缩放平移、节点拖拽、选中高亮、快捷键与 `ResizeObserver` 自适应：
+
+```ts
+import { createTopoCanvas } from '@kaiyangjs/canvas';
+import { createTopoEngine, VIEW_KEY_NONE } from '@kaiyangjs/canvas/core';
+
+const base = createTopoEngine().getDocument();
+const canvas = createTopoCanvas(document.getElementById('topo')!, {
+  document: {
+    ...base,
+    id: 'demo-standalone',
+    graph: {
+      ...base.graph,
+      nodes: [
+        { id: 'gw', type: 'default-node', label: '核心网关', groupId: null, attrs: {} },
+        { id: 'sw', type: 'default-node', label: '汇聚交换机', groupId: null, attrs: {} },
+      ],
+      edges: [
+        { id: 'e1', type: 'default-edge', source: 'gw', target: 'sw', label: '10Gbps', directed: true, attrs: {} },
+      ],
+    },
+    views: {
+      [VIEW_KEY_NONE]: {
+        ...base.views[VIEW_KEY_NONE]!,
+        positions: { gw: [160, 180], sw: [440, 180] },
+      },
+    },
+  },
+  theme: 'dark',
+  onSelectionChange: (ids) => console.log('selected:', ids),
+});
+```
+
+### 场景 B：Vue 3 项目（单包开箱即用）
+
+如果你在 Vue 3 项目中使用，只需安装 **`@kaiyangjs/vue`** 一个包，即可自动包含 `core`、`scene`、`canvas`、`layout`、`export-png`、`export-svg`、`adapter-kit` 全部 7 个核心运行时子包（支持子路径按需导入，未消费的子包会在打包时完整 tree-shaking）：
 
 ```bash
 pnpm add @kaiyangjs/vue
@@ -22,29 +63,14 @@ import { exportDocumentToSvg } from '@kaiyangjs/vue/export-svg';
 import { runLayeredLayout } from '@kaiyangjs/vue/layout';
 ```
 
-如果你直接使用官方 IT 网络设备卡片与安全域分区，再加一个领域包即可：
+### 场景 C：叠加领域预设与可选插件
+
+无论选择 `@kaiyangjs/canvas` 还是 `@kaiyangjs/vue`，都可以按需加装领域包与插件：
 
 ```bash
-pnpm add @kaiyangjs/preset-itnet
-```
-
-::: tip 包体参考（实测 ESM + Gzip）
-- 核心展示链路（未消费的布局与导出子包会自动 tree-shaking）：约 **87.5 kB gzip**
-- `@kaiyangjs/preset-itnet`：约 **3.8 kB gzip**
-- `@kaiyangjs/vue/layout`：约 **9.0 kB gzip**（仅在前端自动排布且被 `import` 时进入产物）
-- `@kaiyangjs/vue/export-svg` / `@kaiyangjs/vue/export-png`：分别约 **2.8 kB** / **3.3 kB gzip**（建议点击导出时动态 `import()` 懒加载）
-:::
-
-### 场景 B：完整拓扑编辑与分析工作台
-
-只需在 `@kaiyangjs/vue` 基础上按需叠加领域预设与可选插件：
-
-```bash
-pnpm add @kaiyangjs/vue @kaiyangjs/preset-itnet \
+pnpm add @kaiyangjs/preset-itnet \
   @kaiyangjs/plugin-pathfinder @kaiyangjs/plugin-legend-filter
 ```
-
-_(无框架 Canvas / WebGL2 项目同理，只需安装 `pnpm add @kaiyangjs/canvas`，内置 `core`、`scene`、`export-png` 子路径重导出。)_
 
 ## 第一个拓扑图
 

@@ -191,9 +191,25 @@ export interface DrillDownOptions {
   fitExcludeExternalStubs?: boolean;
 }
 
+export type MacroConstellationVisualStyle =
+  | 'orbital'
+  | 'observatory'
+  | 'micro-constellation'
+  | 'isometric-25d'
+  | 'nebula-glass';
+
 export interface MacroConstellationConfig {
   /** 是否启用宏观星图渲染模式（默认 true） */
   enabled?: boolean;
+  /**
+   * 宏观星图视觉风格预设（默认 'orbital'）：
+   * - 'orbital'：浅色极简 · 轨道状态环（默认）
+   * - 'observatory'：深空星图 · 暗黑指挥大屏（极坐标网格 + 霓虹星环）
+   * - 'micro-constellation'：微缩星云 · 簇内点阵预览（圆盘内真实成员微缩点阵）
+   * - 'isometric-25d'：2.5D 等距分层 · 区域架构视图（立体圆盘 + 垂直故障信标 + 空中飞弧）
+   * - 'nebula-glass'：液态玻璃 · 深空星云风（柔和星云光雾 + 磨砂高光球体）
+   */
+  visualStyle?: MacroConstellationVisualStyle;
   /** 自动激活宏观星图的最小节点数阈值（默认 0，开启即生效；可设为如 200 仅在大图时激活） */
   minNodeCount?: number;
   /** L0/L1 跨簇连线二次贝塞尔捆绑强度 β（0 ~ 0.9，默认 0.62） */

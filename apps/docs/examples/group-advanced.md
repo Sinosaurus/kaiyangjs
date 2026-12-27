@@ -2,7 +2,13 @@
 
 **适用场景**：面向机房机柜、安全域集群与跨区域逻辑拓扑，分组不仅作为视觉容器存在，还支持**四向标题与竖排换行**、**分组级连线（分组↔分组、分组↔节点、节点↔组内节点）**、**按包围盒一键绑定/解绑成员**以及**独立下钻视图**。
 
-## 在线交互演示
+## 原生无框架实现（`@kaiyangjs/canvas`）
+
+无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+
+<demo vue="GroupAdvancedCanvasDemo.vue" title="group-advanced（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
+
+## Vue 3 实现（`@kaiyangjs/vue`）
 
 <demo
   vue="GroupAdvancedDemo.vue"
