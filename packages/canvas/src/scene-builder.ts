@@ -17,6 +17,7 @@ import {
   normalizeLodThresholds,
   resolveNodeBadgeHitBoxes,
   resolveNodeTemplateSize,
+  resolveNodeTemplateVisualExtents,
   resolveSemanticLodLevel,
   rotatePointAround,
   synthesizeSemanticBadges,
@@ -92,7 +93,6 @@ export function computeEffectivePositionsForDoc(
   zoneOffsets: Record<string, [number, number]>;
 } {
   const { dragMode, dragDelta, draggingIds } = dragState;
-  const getNodeSize = getNodeBoxSize;
   const view = doc.views[doc.activeView];
   const base = view?.positions ?? {};
   const baseResolved: Record<string, [number, number]> = {};
@@ -117,11 +117,12 @@ export function computeEffectivePositionsForDoc(
         if (nodeRec.groupId && collapsed.has(nodeRec.groupId)) continue;
         const p = baseResolved[nid];
         if (!p) continue;
-        const sz = getNodeSize(engine, nodeRec.type, nodeRec.attrs as Record<string, unknown>);
-        minX = Math.min(minX, p[0] - sz.width * 0.5);
-        minY = Math.min(minY, p[1] - sz.height * 0.5);
-        maxX = Math.max(maxX, p[0] + sz.width * 0.5);
-        maxY = Math.max(maxY, p[1] + sz.height * 0.5);
+        const tpl = engine.plugins.getNodeTemplate(nodeRec.type);
+        const ext = resolveNodeTemplateVisualExtents(tpl, undefined, nodeRec.attrs as Record<string, unknown>);
+        minX = Math.min(minX, p[0] - ext.left);
+        minY = Math.min(minY, p[1] - ext.top);
+        maxX = Math.max(maxX, p[0] + ext.right);
+        maxY = Math.max(maxY, p[1] + ext.bottom);
       }
       if (!Number.isFinite(minX)) continue;
       const pad = 32;
@@ -166,7 +167,6 @@ export function computeEffectivePositionsForDoc(
 }
 
 export function computeGroupWorldWidthsForEngine(engine: TopoEngineInstance): Map<ElementId, number> {
-  const getNodeSize = getNodeBoxSize;
   const widths = new Map<ElementId, number>();
   const doc = engine.getDocument();
   if (doc.groups.length === 0) return widths;
@@ -181,9 +181,15 @@ export function computeGroupWorldWidthsForEngine(engine: TopoEngineInstance): Ma
       const p = rawPos[nid];
       if (!p) continue;
       const nr = nodeById.get(nid);
-      const sz = nr ? getNodeSize(engine, nr.type, nr.attrs as Record<string, unknown>) : { width: 168, height: 60 };
-      minX = Math.min(minX, p[0] - sz.width * 0.5);
-      maxX = Math.max(maxX, p[0] + sz.width * 0.5);
+      const ext = nr
+        ? resolveNodeTemplateVisualExtents(
+            engine.plugins.getNodeTemplate(nr.type),
+            undefined,
+            nr.attrs as Record<string, unknown>
+          )
+        : { left: 84, right: 84, top: 30, bottom: 30 };
+      minX = Math.min(minX, p[0] - ext.left);
+      maxX = Math.max(maxX, p[0] + ext.right);
     }
     if (Number.isFinite(minX)) {
       widths.set(g.id, Math.max(120, maxX - minX + groupPad * 2));
@@ -227,7 +233,11 @@ export function buildPickSnapshotForDoc(
       },
     },
   };
-  const vis = projectVisibleGraph(effectiveDoc, collapsed);
+  const vis = projectVisibleGraph(effectiveDoc, collapsed, {
+    zoneResolvers: (name) => engine.plugins.getZoneResolver(name),
+    filterFns: (name) => engine.plugins.getFilterFn(name),
+    nodeTemplates: (type) => engine.plugins.getNodeTemplate(type),
+  });
 
   // 拖拽节点期间冻结所有已展开分组的外框，避免分组跟随节点拉扯或跳动到空分组默认坐标
   if (previewDetachNodes && preDragGroupFrames.length > 0) {

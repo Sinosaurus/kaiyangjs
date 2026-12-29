@@ -1,15 +1,32 @@
 import type {
   AtomicOp,
+  BoxSpec,
   ElementId,
   EngineStateReadonly,
   GroupControl,
   GroupPhase,
   GroupRecord,
+  MetricRef,
+  NodeTemplateDefinition,
   Point,
   Rect,
   TopoDocument,
 } from '../../../spec/topo-protocol';
 import { computeZoneProjection, type ZoneProjectionOptions } from './zone';
+
+export interface NodeVisualExtents {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+export interface ProjectVisibleGraphOptions extends ZoneProjectionOptions {
+  /** 可选节点模板查找表，用于将超出节点本体盒模型的外置图元（如底部标签）纳入分组外框计算 */
+  readonly nodeTemplates?:
+    | ReadonlyMap<string, NodeTemplateDefinition>
+    | ((type: string) => NodeTemplateDefinition | undefined);
+}
 
 export interface NormalizedGroupForest {
   groups: GroupRecord[];
@@ -180,13 +197,93 @@ export function planDropIntoGroup(
   return ops;
 }
 
+function resolveTemplateCoord(val: number | string, span: number): number {
+  if (typeof val === 'number') return val;
+  const trimmed = val.trim();
+  const exprMatch = trimmed.match(/^(-?[\d.]+)%\s*([+-])\s*([\d.]+)$/);
+  if (exprMatch) {
+    const pct = Number.parseFloat(exprMatch[1]!);
+    const sign = exprMatch[2] === '-' ? -1 : 1;
+    const offset = Number.parseFloat(exprMatch[3]!);
+    return Number.isFinite(pct) && Number.isFinite(offset) ? (span * pct) / 100 + sign * offset : 0;
+  }
+  if (trimmed.endsWith('%')) {
+    const pct = Number.parseFloat(trimmed.slice(0, -1));
+    return Number.isFinite(pct) ? (span * pct) / 100 : 0;
+  }
+  const num = Number.parseFloat(trimmed);
+  return Number.isFinite(num) ? num : 0;
+}
+
+function resolveCoreMetricSize(spec: MetricRef | number | undefined, fallback: number): number {
+  if (typeof spec === 'number' && Number.isFinite(spec) && spec > 0) return spec;
+  if (spec && typeof spec === 'object' && 'metric' in spec) {
+    if (spec.metric === 'node.card.width') return 164;
+    if (spec.metric === 'node.card.height') return 64;
+  }
+  return fallback;
+}
+
+function computeNodeVisualExtents(
+  tpl: NodeTemplateDefinition | undefined,
+  rawSz: { width?: unknown; height?: unknown } | undefined
+): NodeVisualExtents {
+  const ovW =
+    typeof rawSz?.width === 'number' && Number.isFinite(rawSz.width) && rawSz.width > 0
+      ? Math.max(96, rawSz.width)
+      : undefined;
+  const ovH =
+    typeof rawSz?.height === 'number' && Number.isFinite(rawSz.height) && rawSz.height > 0
+      ? Math.max(44, rawSz.height)
+      : undefined;
+
+  if (!tpl) {
+    const hw = (ovW ?? 160) * 0.5;
+    const hh = (ovH ?? 64) * 0.5;
+    return { left: hw, right: hw, top: hh, bottom: hh };
+  }
+
+  const w = ovW ?? resolveCoreMetricSize(tpl.size.width, 164);
+  const h = ovH ?? resolveCoreMetricSize(tpl.size.height, 64);
+  const ox = -w * 0.5;
+  const oy = -h * 0.5;
+  let minX = ox;
+  let minY = oy;
+  let maxX = w * 0.5;
+  let maxY = h * 0.5;
+
+  for (const prim of tpl.primitives) {
+    if (!('box' in prim) || !prim.box) continue;
+    const box: BoxSpec = prim.box;
+    const rx = resolveTemplateCoord(box.x, w);
+    const ry = resolveTemplateCoord(box.y, h);
+    const rw =
+      typeof box.w === 'number' && box.w < 0
+        ? Math.max(0, w - rx + box.w)
+        : Math.max(0, resolveTemplateCoord(box.w, w));
+    const rh =
+      typeof box.h === 'number' && box.h < 0
+        ? Math.max(0, h - ry + box.h)
+        : Math.max(0, resolveTemplateCoord(box.h, h));
+    if (rw <= 0 && rh <= 0) continue;
+    const px0 = ox + rx;
+    const py0 = oy + ry;
+    minX = Math.min(minX, px0);
+    minY = Math.min(minY, py0);
+    maxX = Math.max(maxX, px0 + rw);
+    maxY = Math.max(maxY, py0 + rh);
+  }
+
+  return { left: -minX, right: maxX, top: -minY, bottom: maxY };
+}
+
 /**
  * 阶段 3 §2.3：LCA 可见代表元映射、双端折叠聚合边策略与跨分区 GroupFragment 生成
  */
 export function projectVisibleGraph(
   doc: TopoDocument,
   collapsedGroups: ReadonlySet<ElementId>,
-  zoneOpts?: ZoneProjectionOptions
+  zoneOpts?: ProjectVisibleGraphOptions
 ): VisibleProjection {
   const norm = normalizeGroupForest(doc.groups);
   const groupMap = new Map<ElementId, GroupRecord>(norm.groups.map((g) => [g.id, g]));
@@ -399,6 +496,27 @@ export function projectVisibleGraph(
       }
       continue;
     }
+    const tplLookup = zoneOpts?.nodeTemplates;
+    const tplExtentsCache = new Map<string, NodeVisualExtents>();
+    const resolveExtentsForNode = (nid: ElementId): NodeVisualExtents => {
+      const nr = nodeById.get(nid);
+      const rawSz = nr?.attrs?.size as { width?: unknown; height?: unknown } | undefined;
+      if (!tplLookup || !nr) {
+        return computeNodeVisualExtents(undefined, rawSz);
+      }
+      const hasCustomSize =
+        (typeof rawSz?.width === 'number' && Number.isFinite(rawSz.width) && rawSz.width > 0) ||
+        (typeof rawSz?.height === 'number' && Number.isFinite(rawSz.height) && rawSz.height > 0);
+      if (!hasCustomSize) {
+        const cached = tplExtentsCache.get(nr.type);
+        if (cached) return cached;
+      }
+      const tpl = typeof tplLookup === 'function' ? tplLookup(nr.type) : tplLookup.get(nr.type);
+      const ext = computeNodeVisualExtents(tpl, rawSz);
+      if (!hasCustomSize) tplExtentsCache.set(nr.type, ext);
+      return ext;
+    };
+
     sortedZoneKeys.forEach((zk, idx) => {
       const members = byZone.get(zk)!;
       let minX = Infinity;
@@ -407,19 +525,11 @@ export function projectVisibleGraph(
       let maxY = -Infinity;
       for (const nid of members) {
         const pos = positions[nid] ?? [0, 0];
-        const rawSz = nodeById.get(nid)?.attrs?.size as { width?: unknown; height?: unknown } | undefined;
-        const hw =
-          typeof rawSz?.width === 'number' && Number.isFinite(rawSz.width) && rawSz.width > 0
-            ? Math.max(96, rawSz.width) * 0.5
-            : 80;
-        const hh =
-          typeof rawSz?.height === 'number' && Number.isFinite(rawSz.height) && rawSz.height > 0
-            ? Math.max(44, rawSz.height) * 0.5
-            : 32;
-        minX = Math.min(minX, pos[0] - hw);
-        minY = Math.min(minY, pos[1] - hh);
-        maxX = Math.max(maxX, pos[0] + hw);
-        maxY = Math.max(maxY, pos[1] + hh);
+        const ext = resolveExtentsForNode(nid);
+        minX = Math.min(minX, pos[0] - ext.left);
+        minY = Math.min(minY, pos[1] - ext.top);
+        maxX = Math.max(maxX, pos[0] + ext.right);
+        maxY = Math.max(maxY, pos[1] + ext.bottom);
       }
       const autoFrame: Rect = Number.isFinite(minX)
         ? {

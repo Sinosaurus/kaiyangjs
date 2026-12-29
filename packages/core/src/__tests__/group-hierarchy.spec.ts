@@ -200,4 +200,46 @@ describe('P0-3 & P1-7: Figure-8 Shared Cycles & Cross-Zone Group Fragments', () 
     expect(vis.groupFragments[0]?.total).toBe(2);
     expect(vis.groupFragments.map((f) => f.zoneKey).sort()).toEqual(['z1', 'z2']);
   });
+
+  it('expands group auto-frame to include out-of-box node template primitives such as bottom labels', () => {
+    const doc = createMinimalDocument({
+      activeView: VIEW_KEY_NONE,
+      graph: {
+        attrsPolicy: 'collab',
+        nodes: [{ id: 'n-1', type: 'icon-label-below', label: 'DR-16-133', groupId: 'g-1', attrs: {} }],
+        edges: [],
+      },
+      groups: [makeGroup('g-1', null)],
+    });
+    doc.views[VIEW_KEY_NONE]!.positions = { 'n-1': [200, 300] };
+
+    const iconLabelBelowTpl = {
+      type: 'icon-label-below',
+      size: { width: 68, height: 68 },
+      shape: 'circle' as const,
+      primitives: [
+        { kind: 'rect' as const, id: 'shape', box: { x: 0, y: 0, w: '100%', h: '100%' } },
+        { kind: 'rect' as const, id: 'labelBg', box: { x: '50%-62', y: '100%+6', w: 124, h: 22 } },
+        {
+          kind: 'text' as const,
+          id: 'labelText',
+          box: { x: '50%-62', y: '100%+9', w: 124, h: 16 },
+          text: { bind: 'label', fallback: '' },
+          font: { token: 'font.node.title' as const },
+          color: { token: 'color.text.primary' as const },
+        },
+      ],
+    };
+
+    const vis = projectVisibleGraph(doc, new Set(), {
+      nodeTemplates: (type) => (type === 'icon-label-below' ? iconLabelBelowTpl : undefined),
+    });
+    const frag = vis.groupFragments.find((f) => f.groupId === 'g-1');
+    expect(frag).toBeDefined();
+    // Node center y=300, circle bottom = 334, labelBg bottom = 334 + 6 + 22 = 362; with padBottom=20 -> >= 382
+    expect(frag!.frame.y + frag!.frame.height).toBeGreaterThanOrEqual(382);
+    // Label spans x in [200 - 62, 200 + 62] = [138, 262]; with padX=20 -> frame covers [118, 282]
+    expect(frag!.frame.x).toBeLessThanOrEqual(118);
+    expect(frag!.frame.x + frag!.frame.width).toBeGreaterThanOrEqual(282);
+  });
 });

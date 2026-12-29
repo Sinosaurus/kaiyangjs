@@ -684,6 +684,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       return projectVisibleGraph(txEngine.readonlyDoc(), getCollapsedGroupSet(), {
         zoneResolvers: (name) => plugins.getZoneResolver(name),
         filterFns: (name) => plugins.getFilterFn(name),
+        nodeTemplates: (type) => plugins.getNodeTemplate(type),
       });
     },
 

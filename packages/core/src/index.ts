@@ -78,7 +78,9 @@ export {
   projectVisibleGraph,
   stepGroupZoomState,
   type GroupZoomStepInput,
+  type NodeVisualExtents,
   type NormalizedGroupForest,
+  type ProjectVisibleGraphOptions,
   type VisibleProjection,
 } from './group';
 export { contrastRatioHex, resolveElementStyle, resolveTheme, type ResolvedElementStyle } from './theme';

@@ -529,3 +529,37 @@ export function resolveNodeTemplateSize(
     height: ov?.height ?? resolveMetricSize(tpl.size.height, 64, metrics),
   };
 }
+
+/**
+ * 计算节点模板完整视觉外延（相对节点中心的 left/right/top/bottom 距离），
+ * 自动囊括超出节点本体尺寸盒的外置图元（如 icon-label-below 下方标签）。
+ */
+export function resolveNodeTemplateVisualExtents(
+  template: NodeTemplateDefinition | undefined,
+  metrics: Readonly<Record<string, number>> = DEFAULT_METRIC_VALUES,
+  attrs?: Record<string, unknown> | null
+): { left: number; right: number; top: number; bottom: number } {
+  const tpl = template ?? FALLBACK_NODE_TEMPLATE;
+  const { width, height } = resolveNodeTemplateSize(tpl, metrics, attrs);
+  const originX = -width * 0.5;
+  const originY = -height * 0.5;
+  let minX = originX;
+  let minY = originY;
+  let maxX = width * 0.5;
+  let maxY = height * 0.5;
+  for (const spec of tpl.primitives) {
+    if (!('box' in spec) || !spec.box) continue;
+    const rect = resolveTemplateBox(spec.box, originX, originY, width, height);
+    if (rect.width <= 0 && rect.height <= 0) continue;
+    minX = Math.min(minX, rect.x);
+    minY = Math.min(minY, rect.y);
+    maxX = Math.max(maxX, rect.x + rect.width);
+    maxY = Math.max(maxY, rect.y + rect.height);
+  }
+  return {
+    left: -minX,
+    right: maxX,
+    top: -minY,
+    bottom: maxY,
+  };
+}

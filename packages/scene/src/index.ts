@@ -64,6 +64,7 @@ export {
   resolveMetricSize,
   resolveNodeBadgeHitBoxes,
   resolveNodeTemplateSize,
+  resolveNodeTemplateVisualExtents,
   resolveSemanticLodLevel,
   resolveTemplateBox,
   resolveThemeTokenColor,

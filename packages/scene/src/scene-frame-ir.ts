@@ -32,6 +32,7 @@ import {
   parseCssColorToRgbaFloat,
   resolveNodeBadgeHitBoxes,
   resolveNodeTemplateSize,
+  resolveNodeTemplateVisualExtents,
   resolveSemanticLodLevel,
   resolveThemeTokenColor,
 } from './template-runtime';
@@ -115,6 +116,7 @@ export function buildSceneFrameIR(
   const zoneOpts = {
     zoneResolvers: opts?.zoneResolvers,
     filterFns: opts?.filterFns,
+    nodeTemplates: getNodeTpl,
   };
   const activeDimId = doc.activeView.startsWith('zone:') ? doc.activeView.slice(5) : null;
   const activeDim = activeDimId ? doc.zoneDimensions.find((d) => d.id === activeDimId) : undefined;
@@ -154,11 +156,11 @@ export function buildSceneFrameIR(
         const nr = nodeById.get(nid);
         const p = positions[nid];
         if (!nr || !p) continue;
-        const sz = resolveNodeTemplateSize(getNodeTpl(nr.type), metrics, nr.attrs as Record<string, unknown>);
-        zx0 = Math.min(zx0, p[0] - sz.width * 0.5);
-        zy0 = Math.min(zy0, p[1] - sz.height * 0.5);
-        zx1 = Math.max(zx1, p[0] + sz.width * 0.5);
-        zy1 = Math.max(zy1, p[1] + sz.height * 0.5);
+        const ext = resolveNodeTemplateVisualExtents(getNodeTpl(nr.type), metrics, nr.attrs as Record<string, unknown>);
+        zx0 = Math.min(zx0, p[0] - ext.left);
+        zy0 = Math.min(zy0, p[1] - ext.top);
+        zx1 = Math.max(zx1, p[0] + ext.right);
+        zy1 = Math.max(zy1, p[1] + ext.bottom);
       }
       if (!Number.isFinite(zx0)) continue;
       const fx = zx0 - pad;
@@ -291,6 +293,9 @@ export function buildSceneFrameIR(
     };
     nodeBoundsById.set(node.id, bounds);
     expandBounds(bounds);
+    for (const prim of evaluated.primitives) {
+      if ('rect' in prim && prim.rect) expandBounds(prim.rect);
+    }
 
     const rawAttrs = node.attrs as Record<string, unknown> | undefined;
     const alphaMul = isDim ? 0.22 : 1;
