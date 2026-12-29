@@ -70,7 +70,8 @@ async function loadViteApi() {
 }
 
 const { viteBuild, loadConfigFromFile, mergeConfig, viteVersion, isVite8 } = await loadViteApi();
-const TSC_BIN = resolve(ROOT_DIR, 'node_modules/.bin/tsc');
+const rootRequire = createRequire(resolve(ROOT_DIR, 'package.json'));
+const TSC_JS_BIN = rootRequire.resolve('typescript/bin/tsc');
 
 /**
  * 严格按拓扑依赖顺序构建全部可发布子包（由 scripts/workspace-packages.mjs 自动发现与拓扑排序）。
@@ -249,7 +250,7 @@ function emitDeclarations(pkg) {
 
   writeFileSync(tmpTsconfig, JSON.stringify(tsconfig, null, 2));
   try {
-    execFileSync(TSC_BIN, ['-p', tmpTsconfig], {
+    execFileSync(process.execPath, [TSC_JS_BIN, '-p', tmpTsconfig], {
       cwd: ROOT_DIR,
       stdio: 'pipe',
     });

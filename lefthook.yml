@@ -1,9 +1,12 @@
 pre-commit:
-  parallel: true
+  parallel: false
   commands:
-    lint:
-      glob: '*.{ts,tsx,js,mjs,cjs,vue}'
-      run: pnpm exec oxlint --deny-warnings --format unix {staged_files}
     fmt:
       glob: '*.{ts,tsx,js,mjs,cjs,vue,json,css,md,yml,yaml}'
-      run: pnpm exec oxfmt --check --no-error-on-unmatched-pattern {staged_files}
+      exclude: '^(pnpm-lock\.yaml|spec/topo-protocol\.ts|spec/topo-document\.schema\.json|.*/dist/.*)$'
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    lint:
+      glob: '*.{ts,tsx,js,mjs,cjs,vue}'
+      exclude: '^(.*/dist/.*)$'
+      run: pnpm exec oxlint --deny-warnings --format unix {staged_files}

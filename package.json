@@ -19,6 +19,7 @@
     "check:publish": "node scripts/check-publish.mjs",
     "check:treeshaking": "node scripts/check-treeshaking.mjs",
     "build:packages": "node scripts/build-packages.mjs",
+    "publish:packages": "node scripts/publish-packages.mjs",
     "check:ff": "pnpm run lint && pnpm run protocol:check && pnpm run protocol:validate && pnpm run check:deps && pnpm run check:domain-leak && pnpm run check:size && node scripts/check-demos-smoke.mjs",
     "test:ff": "pnpm run check:ff && pnpm run typecheck",
     "release:check": "pnpm run ci:gate",

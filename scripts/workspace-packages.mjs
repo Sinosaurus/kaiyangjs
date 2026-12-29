@@ -27,8 +27,8 @@ function isDomPackage(dir, pkgJson) {
 /** 读取 pnpm-workspace.yaml 中位于 packages/ 下的 glob（仅支持 `dir` 与 `dir/*` 两种形式） */
 function libraryDirs() {
   const yaml = readFileSync(resolve(ROOT_DIR, 'pnpm-workspace.yaml'), 'utf8');
-  const globs = [...yaml.matchAll(/^\s*-\s*['"]?([^'"\n#]+?)['"]?\s*$/gm)]
-    .map((m) => m[1])
+  const globs = [...yaml.matchAll(/^\s*-\s*['"]?([^'"\r\n#]+?)['"]?\s*$/gm)]
+    .map((m) => m[1].trim())
     .filter((g) => g.startsWith('packages/'));
   return globs.flatMap((glob) => {
     if (!glob.endsWith('/*')) return [glob];
