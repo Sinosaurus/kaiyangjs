@@ -196,7 +196,8 @@ export type MacroConstellationVisualStyle =
   | 'observatory'
   | 'micro-constellation'
   | 'isometric-25d'
-  | 'nebula-glass';
+  | 'nebula-glass'
+  | 'atlas-mesh';
 
 export interface MacroConstellationConfig {
   /** 是否启用宏观星图渲染模式（默认 true） */
@@ -208,6 +209,7 @@ export interface MacroConstellationConfig {
    * - 'micro-constellation'：微缩星云 · 簇内点阵预览（圆盘内真实成员微缩点阵）
    * - 'isometric-25d'：2.5D 等距分层 · 区域架构视图（立体圆盘 + 垂直故障信标 + 空中飞弧）
    * - 'nebula-glass'：液态玻璃 · 深空星云风（柔和星云光雾 + 磨砂高光球体）
+   * - 'atlas-mesh'：星阵脉络 · 出版级全量圆云（全量大小加权节点 + 双层连线 + 顶部锚点条扇出样条束）
    */
   visualStyle?: MacroConstellationVisualStyle;
   /** 自动激活宏观星图的最小节点数阈值（默认 0，开启即生效；可设为如 200 仅在大图时激活） */

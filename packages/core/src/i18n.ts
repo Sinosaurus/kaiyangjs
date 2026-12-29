@@ -40,6 +40,9 @@ export const ZH_CN_MESSAGES = {
   'lod.l3Plus': 'L3+ 近景详情',
   'legend.title': '图例过滤 (点击切换):',
   'legend.reset': '重置图例',
+  'macro.atlas.sharedCategory': '其他 / 共享',
+  'macro.atlas.internalMesh': '内部网格 ({count})',
+  'macro.atlas.anchorSplines': '绿色锚点扇出 ({anchors} 锚点 · {nodes} 节点)',
 } as const;
 
 export type TopoMessageKey = keyof typeof ZH_CN_MESSAGES;
@@ -84,6 +87,9 @@ export const EN_US_MESSAGES: LocaleDictionary = {
   'lod.l3Plus': 'L3+ Deep Detail',
   'legend.title': 'Legend Filter (click to toggle):',
   'legend.reset': 'Reset Legend',
+  'macro.atlas.sharedCategory': 'Shared / Other',
+  'macro.atlas.internalMesh': 'Internal mesh ({count})',
+  'macro.atlas.anchorSplines': 'Anchor splines ({anchors} anchors · {nodes} nodes)',
 };
 
 export interface I18nProvider {

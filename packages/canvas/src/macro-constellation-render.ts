@@ -1,4 +1,4 @@
-import type { ElementId, HitTarget } from '@kaiyangjs/core';
+import type { ElementId, HitTarget, I18nProvider } from '@kaiyangjs/core';
 import { projectWorldToScreen } from '@kaiyangjs/scene';
 import { drawRoundRectPath, truncateText } from './canvas-primitives';
 import {
@@ -7,6 +7,7 @@ import {
   type RenderedMacroLinkHit,
   type RenderedMacroOrbHit,
 } from './macro-constellation-hits';
+import { renderAtlasMeshOverlay } from './macro-constellation-atlas';
 import { renderMacroEscapeBeacons } from './macro-constellation-escape';
 import {
   adaptColorForTheme,
@@ -32,8 +33,8 @@ import type { PickSnapshotResult } from './scene-builder';
 import type { DrawSceneOptions } from './canvas-types';
 
 /**
- * 在 Canvas2D 叠加层绘制 L0 宏观星图（支持 5 种视觉风格预设：orbital / observatory / micro-constellation /
- * isometric-25d / nebula-glass），包含背景星轨/星云、聚合跨簇主干光弧、聚簇气泡、聚光灯与逃逸信标。
+ * 在 Canvas2D 叠加层绘制 L0 宏观星图（支持 6 种视觉风格预设：orbital / observatory / micro-constellation /
+ * isometric-25d / nebula-glass / atlas-mesh），包含背景星轨/星云、聚合跨簇主干光弧、聚簇气泡、聚光灯与逃逸信标。
  * 兼容 WebGL2 与 Canvas2D 双渲染后端，并记录最新像素级热区供指针交互精准命中。
  */
 export function renderMacroConstellationOverlay(params: {
@@ -47,6 +48,7 @@ export function renderMacroConstellationOverlay(params: {
   dimSet: ReadonlySet<ElementId>;
   hoverTarget?: HitTarget | null;
   accentCss?: string;
+  i18n?: I18nProvider;
 }): void {
   const {
     ctx,
@@ -59,6 +61,7 @@ export function renderMacroConstellationOverlay(params: {
     dimSet,
     hoverTarget,
     accentCss = '#38BDF8',
+    i18n,
   } = params;
   const { lodState, clusters, clusterById, clusterLinks, clusterAdjacency, escapedNodes, config } = frame;
   const style = config.visualStyle;
@@ -69,6 +72,24 @@ export function renderMacroConstellationOverlay(params: {
   const shouldDrawEscape = config.enableVisualEscape && (lodState.clusterMix > 0.06 || lodState.showEscapeLabels);
   if (!shouldDrawBubbles && !shouldDrawEscape) {
     if (snapshot) clearMacroRenderedHits(snapshot);
+    return;
+  }
+
+  // 第六种预设「星阵脉络（atlas-mesh）」采用全量个体圆云 + 双层连线 + 顶部锚点扇出样条束
+  if (style === 'atlas-mesh' && shouldDrawBubbles) {
+    renderAtlasMeshOverlay({
+      ctx,
+      opts,
+      frame,
+      snapshot,
+      isLightTheme,
+      flowPhase,
+      selectedSet,
+      dimSet,
+      hoverTarget,
+      accentCss,
+      i18n,
+    });
     return;
   }
 

@@ -659,6 +659,7 @@ export function renderSceneOnContext(
       dimSet,
       hoverTarget: deps.hoverTarget,
       accentCss,
+      i18n,
     });
   } else {
     clearMacroRenderedHits(snapshot);

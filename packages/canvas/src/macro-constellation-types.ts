@@ -8,6 +8,7 @@ const VALID_VISUAL_STYLES = new Set<MacroConstellationVisualStyle>([
   'micro-constellation',
   'isometric-25d',
   'nebula-glass',
+  'atlas-mesh',
 ]);
 
 export interface NormalizedMacroConstellationConfig {
@@ -97,6 +98,8 @@ export interface MacroConstellationFrame {
   clusterLinks: MacroClusterLink[];
   clusterAdjacency: Map<string, Set<string>>;
   nodeClusterMap: Map<ElementId, MacroClusterEntry>;
+  /** 节点真实显示标签映射（供全量圆云等风格在零额外查找下渲染大圆内文与引线标签） */
+  nodeLabelMap?: ReadonlyMap<ElementId, string>;
   escapedNodes: MacroEscapedNode[];
   escapedNodeSet: Set<ElementId>;
   graphCenter: { x: number; y: number };

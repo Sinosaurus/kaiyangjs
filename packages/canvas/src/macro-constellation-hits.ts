@@ -1,4 +1,5 @@
 import type { ElementId } from '@kaiyangjs/core';
+import type { MacroConstellationVisualStyle } from './canvas-types';
 import type { PickSnapshotResult } from './scene-builder';
 
 export interface RenderedMacroOrbHit {
@@ -42,10 +43,21 @@ export interface MacroRenderedHitRegistry {
   escapes: RenderedMacroEscapeHit[];
   links: RenderedMacroLinkHit[];
   active: boolean;
+  visualStyle?: MacroConstellationVisualStyle;
 }
 
 /** 按 PickSnapshotResult 弱引用保存最新一帧实际绘制的星图交互热区，确保命中与视觉像素严格一致 */
 const renderedHitCache = new WeakMap<PickSnapshotResult, MacroRenderedHitRegistry>();
+/** 记录多组合并顶部锚点条（无单一 groupId）的单击聚光态，避免向 engine.selection 写入伪造 ElementId */
+const activeAnchorSpotlightCache = new WeakMap<PickSnapshotResult, string | null>();
+
+export function setActiveMacroAnchorSpotlight(snapshot: PickSnapshotResult, anchorId: string | null): void {
+  activeAnchorSpotlightCache.set(snapshot, anchorId);
+}
+
+export function getActiveMacroAnchorSpotlight(snapshot: PickSnapshotResult): string | null {
+  return activeAnchorSpotlightCache.get(snapshot) ?? null;
+}
 
 export function recordMacroRenderedHits(snapshot: PickSnapshotResult, registry: MacroRenderedHitRegistry): void {
   renderedHitCache.set(snapshot, registry);
@@ -53,6 +65,7 @@ export function recordMacroRenderedHits(snapshot: PickSnapshotResult, registry: 
 
 export function clearMacroRenderedHits(snapshot: PickSnapshotResult): void {
   renderedHitCache.delete(snapshot);
+  activeAnchorSpotlightCache.delete(snapshot);
 }
 
 export function getMacroRenderedHits(snapshot: PickSnapshotResult): MacroRenderedHitRegistry | undefined {
@@ -72,8 +85,8 @@ export function hitTestMacroEscapeNode(
   const reg = renderedHitCache.get(snapshot);
   if (!reg || !reg.active || reg.escapes.length === 0) return null;
 
-  // 倒序检测（后绘制或高优先级的标签/信标在视觉更上层）
-  for (let i = reg.escapes.length - 1; i >= 0; i--) {
+  // 正序检测（atlas-mesh 等按顶层/高优先级优先写入 escapes[0]，确保大圆与置顶标签优先命中）
+  for (let i = 0; i < reg.escapes.length; i++) {
     const item = reg.escapes[i]!;
     if (item.pillBox) {
       const b = item.pillBox;
@@ -86,6 +99,18 @@ export function hitTestMacroEscapeNode(
         return item.nodeId;
       }
     }
+  }
+
+  // 在 atlas-mesh 下，escapes 按绘制层级从上到下排序，命中第一个即最上层可见圆盘
+  if (reg.visualStyle === 'atlas-mesh') {
+    for (let i = 0; i < reg.escapes.length; i++) {
+      const item = reg.escapes[i]!;
+      const hitR = item.beaconRadius + (item.beaconRadius >= 6 ? Math.min(padPx, 2) : padPx + 2);
+      if (Math.hypot(screenX - item.sx, screenY - item.sy) <= hitR) {
+        return item.nodeId;
+      }
+    }
+    return null;
   }
 
   let bestId: ElementId | null = null;
@@ -160,6 +185,46 @@ export function hitTestMacroClusterLink(
     if (d <= bestDist) {
       bestDist = d;
       best = link;
+    }
+  }
+  return best;
+}
+
+/**
+ * 命中测试任意已渲染宏观锚点/星团（包括无单一 groupId 的前缀合并锚点条与 zone 聚簇）。
+ */
+export function hitTestRenderedMacroAnchor(
+  snapshot: PickSnapshotResult,
+  screenX: number,
+  screenY: number,
+  padPx = 5
+): RenderedMacroOrbHit | null {
+  const reg = renderedHitCache.get(snapshot);
+  if (!reg || !reg.active || reg.orbs.length === 0) return null;
+
+  for (let i = reg.orbs.length - 1; i >= 0; i--) {
+    const orb = reg.orbs[i]!;
+    if (orb.labelBox) {
+      const b = orb.labelBox;
+      if (
+        screenX >= b.x - padPx &&
+        screenX <= b.x + b.w + padPx &&
+        screenY >= b.y - padPx &&
+        screenY <= b.y + b.h + padPx
+      ) {
+        return orb;
+      }
+    }
+  }
+
+  let best: RenderedMacroOrbHit | null = null;
+  let bestDist = Infinity;
+  for (let i = 0; i < reg.orbs.length; i++) {
+    const orb = reg.orbs[i]!;
+    const d = Math.hypot(screenX - orb.sx, screenY - orb.sy);
+    if (d <= orb.radius + padPx && d < bestDist) {
+      bestDist = d;
+      best = orb;
     }
   }
   return best;

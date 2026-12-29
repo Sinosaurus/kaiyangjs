@@ -363,6 +363,22 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       const sy = e.clientY - rect.top;
       const escNodeId = hitTestMacroEscapeNode(snap, sx, sy, 5);
       if (escNodeId) {
+        const activeMacroCfg = normalizeMacroConstellationConfig(rawMacro);
+        const escGroupId = engine.state.getNode(escNodeId)?.groupId ?? null;
+        const activeDrillId = deps.getDrillDownGroupId?.() ?? null;
+        // 「星阵脉络」全量节点均可双击：优先下钻到所属分组（隔离外簇噪声 + 聚合成外部存根 + 软化高密边 + 居中自适应），
+        // 清空单节点选中避免「焦点隔离」将同组其他节点压暗为淡影；无分组或已下钻至该组时仍聚焦至单节点
+        if (
+          activeMacroCfg?.visualStyle === 'atlas-mesh' &&
+          escGroupId &&
+          engine.state.getGroup(escGroupId) &&
+          escGroupId !== activeDrillId &&
+          deps.onDrillDownGroup
+        ) {
+          engine.selection.clear();
+          deps.onDrillDownGroup(escGroupId);
+          return;
+        }
         engine.selection.set([escNodeId]);
         deps.focusNode?.(escNodeId, 1.12, { animate: true, durationMs: 380 });
         return;
@@ -382,6 +398,15 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       });
       if (bubbleGroupId) {
         deps.onDrillDownGroup?.(bubbleGroupId);
+        return;
+      }
+      // atlas-mesh L0 态下双击空白背景直接结束，禁止下穿命中底层不可见的原始世界坐标节点/分组框
+      const activeMacroCfg = normalizeMacroConstellationConfig(rawMacro);
+      if (
+        activeMacroCfg?.visualStyle === 'atlas-mesh' &&
+        doc.graph.nodes.length >= activeMacroCfg.minNodeCount &&
+        computeMacroLodState(cam.zoom, lodCfg, activeMacroCfg).clusterMix > 0.12
+      ) {
         return;
       }
     }

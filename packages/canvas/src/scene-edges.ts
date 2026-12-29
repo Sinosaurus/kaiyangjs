@@ -133,6 +133,15 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
   const widthScale = Number.isFinite(edgeWidthScale) ? Math.max(0.35, Math.min(3.0, edgeWidthScale)) : 1;
   const edgeRoutes = doc.views[doc.activeView]?.edgeRoutes;
   // 3. 连线层（通过声明式 EdgeTemplate 求值 + WebGL2/Canvas2D 渲染，含 CPU 视口裁剪）
+  // 深 L0 星阵脉络模式下前景全屏纸感衬底完全覆盖底层边，跳过底层边发射节省大量 CPU/GPU 开销
+  if (
+    macroFrame?.config.visualStyle === 'atlas-mesh' &&
+    macroFrame.config.showClusterBubbles &&
+    macroFrame.lodState.clusterMix > 0.92
+  ) {
+    runPluginRenderStage('afterEdges');
+    return false;
+  }
   const excludeEdges = opts.excludeEdgeIds;
   const visibleEdges: PickSnapshotResult['edges'] = [];
   for (let idx = 0; idx < snapshot.edges.length; idx++) {

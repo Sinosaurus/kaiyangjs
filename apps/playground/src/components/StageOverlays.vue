@@ -89,12 +89,13 @@ const emit = defineEmits<{
 
 const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
 
-const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; label: string }> = [
-  { id: 'orbital', label: '轨道星环' },
-  { id: 'observatory', label: '深空雷达' },
-  { id: 'micro-constellation', label: '微缩星云' },
-  { id: 'isometric-25d', label: '2.5D分层' },
-  { id: 'nebula-glass', label: '液态星云' },
+const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; labelKey: string }> = [
+  { id: 'orbital', labelKey: 'stage.style.orbital' },
+  { id: 'observatory', labelKey: 'stage.style.observatory' },
+  { id: 'micro-constellation', labelKey: 'stage.style.micro-constellation' },
+  { id: 'isometric-25d', labelKey: 'stage.style.isometric-25d' },
+  { id: 'nebula-glass', labelKey: 'stage.style.nebula-glass' },
+  { id: 'atlas-mesh', labelKey: 'stage.style.atlas-mesh' },
 ];
 </script>
 
@@ -104,7 +105,7 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
     class="mode-pills-bar"
     :class="{ 'is-light': light }"
   >
-    <span v-if="macroConstellation" class="mode-pill">
+    <span v-if="macroConstellation && !drillDownGroupId" class="mode-pill">
       <UiIcon name="sparkle" :size="12" /> {{ t('stage.macroLabel', { tier: activeLodTier, groups: groupCount })
       }}{{ macroAlertCount > 0 ? t('stage.macroAlerts', { n: macroAlertCount }) : '' }}
       <span class="mode-pill-sep"></span>
@@ -116,7 +117,7 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
         :class="{ active: (macroVisualStyle ?? 'orbital') === preset.id }"
         @click="emit('select-macro-style', preset.id)"
       >
-        {{ preset.label }}
+        {{ t(preset.labelKey) }}
       </button>
       <span class="mode-pill-sep"></span>
       <button
@@ -512,27 +513,34 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
 }
 .mode-pills-bar {
   position: absolute;
-  top: 12px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 22;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  max-width: calc(100% - 32px);
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
   align-items: center;
   gap: 8px;
+}
+.mode-pills-bar::-webkit-scrollbar {
+  display: none;
 }
 .mode-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   backdrop-filter: blur(8px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 .mode-pill.drill {
   background: rgba(14, 165, 233, 0.16);
@@ -568,10 +576,13 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
   background: rgba(148, 163, 184, 0.35);
 }
 .mode-pill-x {
+  flex-shrink: 0;
+  white-space: nowrap;
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
   font-size: 10.5px;
+  line-height: 1;
 }
 .mode-pill-x.active {
   background: #0284c7;

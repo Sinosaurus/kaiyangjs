@@ -740,6 +740,48 @@ describe('macro-constellation LOD & bundling helpers', () => {
     iHandlers.onDblClick({ clientX: 150, clientY: 70, button: 0, shiftKey: false } as MouseEvent);
     expect(focusNode).toHaveBeenCalledWith('n1', 1.12, { animate: true, durationMs: 380 });
 
+    // In atlas-mesh mode, double-clicking a grouped node cleanly drills down into its group and clears single-node focus
+    focusNode.mockClear();
+    clearSel.mockClear();
+    const onDrillDownGroup = vi.fn();
+    const atlasHandlers = createInputHandlers({
+      ix: createInteractionState(),
+      engineRef: shallowRef(mockEngine),
+      canvasRef: ref(mockCanvas),
+      selectionMirror: selMirror,
+      hoverTarget: shallowRef(null),
+      spacePanning: ref(false),
+      cam,
+      getInteractionMode: () => 'select',
+      getWheelMode: () => 'auto',
+      getI18n: () => ({ t: (k: string) => k }) as never,
+      getMacroConstellation: () => ({ enabled: true, visualStyle: 'atlas-mesh' }),
+      getEffectiveLodConfig: () => DEFAULT_LOD_THRESHOLDS,
+      getStaticScene: () => ({
+        doc: mockDoc,
+        baseResolved: { n1: [50, 30], n2: [1050, 30] },
+        snap: mockSnap,
+      }),
+      runSpatialHitTest: () => ({ kind: 'canvas', id: null, world: { x: 0, y: 0 } }),
+      toWorld: (cx, cy) => ({ x: (cx - cam.tx) / cam.zoom, y: (cy - cam.ty) / cam.zoom }),
+      cancelActiveDrag: vi.fn(),
+      commitViewportZoom: (z) => z,
+      zoomToCenter: vi.fn(),
+      focusNode,
+      onDrillDownGroup,
+      fitView: vi.fn(),
+      openContextMenuAt: vi.fn(),
+      markCameraInteracting: vi.fn(),
+      requestRender: vi.fn(),
+      announceA11y: vi.fn(),
+      emitSelection: vi.fn(),
+      emitViewportChange: vi.fn(),
+    });
+    atlasHandlers.onDblClick({ clientX: 150, clientY: 70, button: 0, shiftKey: false } as MouseEvent);
+    expect(clearSel).toHaveBeenCalled();
+    expect(onDrillDownGroup).toHaveBeenCalledWith('g1');
+    expect(focusNode).not.toHaveBeenCalled();
+
     // Clicking an already-selected cluster orb clears spotlight
     selMirror.value = ['g2'];
     pCtrl.onPointerDown({
@@ -1059,8 +1101,15 @@ describe('macro-constellation LOD & bundling helpers', () => {
     ).toBe('g-small');
   });
 
-  it('renders all 5 visualStyle presets cleanly with memberDots and isometric fault beacons', () => {
-    const styles = ['orbital', 'observatory', 'micro-constellation', 'isometric-25d', 'nebula-glass'] as const;
+  it('renders all 6 visualStyle presets cleanly with memberDots, isometric fault beacons, and atlas-mesh layout', () => {
+    const styles = [
+      'orbital',
+      'observatory',
+      'micro-constellation',
+      'isometric-25d',
+      'nebula-glass',
+      'atlas-mesh',
+    ] as const;
     for (const visualStyle of styles) {
       const drawnTexts: string[] = [];
       const mockCtx = {
@@ -1073,10 +1122,12 @@ describe('macro-constellation LOD & bundling helpers', () => {
         moveTo: vi.fn(),
         lineTo: vi.fn(),
         quadraticCurveTo: vi.fn(),
+        bezierCurveTo: vi.fn(),
         closePath: vi.fn(),
         fill: vi.fn(),
         stroke: vi.fn(),
         fillRect: vi.fn(),
+        strokeRect: vi.fn(),
         setLineDash: vi.fn(),
         createRadialGradient: () => ({ addColorStop: vi.fn() }),
         createLinearGradient: () => ({ addColorStop: vi.fn() }),

@@ -5,7 +5,7 @@ import {
   type PickableNode,
   type ViewProjectionState,
 } from '@kaiyangjs/scene';
-import { hitTestRenderedMacroOrb } from './macro-constellation-hits';
+import { getMacroRenderedHits, hitTestRenderedMacroOrb } from './macro-constellation-hits';
 import {
   classifyNodeEscapePriority,
   computeAdaptiveEdgeAlpha,
@@ -56,6 +56,7 @@ interface CachedClusterTopology {
   clusterLinks: MacroClusterLink[];
   clusterAdjacency: Map<string, Set<string>>;
   nodeClusterMap: Map<ElementId, MacroClusterEntry>;
+  nodeLabelMap: Map<ElementId, string>;
   escapedNodes: MacroEscapedNode[];
   escapedNodeSet: Set<ElementId>;
   graphCenter: { x: number; y: number };
@@ -146,12 +147,14 @@ function computeClusterTopology(params: {
   let totalNodes = 0;
   const escapedNodes: MacroEscapedNode[] = [];
   const escapedNodeSet = new Set<ElementId>();
+  const nodeLabelMap = new Map<ElementId, string>();
 
   for (let i = 0; i < snapshot.nodes.length; i++) {
     const pn = snapshot.nodes[i]!;
     if (pn.isCollapsedGroup || pn.isExternalStub) continue;
     const nodeRec = engine.state.getNode(pn.id);
     if (!nodeRec) continue;
+    nodeLabelMap.set(pn.id, nodeRec.label || pn.id);
 
     const cx = pn.bounds.x + pn.bounds.width * 0.5;
     const cy = pn.bounds.y + pn.bounds.height * 0.5;
@@ -384,6 +387,7 @@ function computeClusterTopology(params: {
     clusterLinks,
     clusterAdjacency,
     nodeClusterMap,
+    nodeLabelMap,
     escapedNodes,
     escapedNodeSet,
     graphCenter: totalNodes > 0 ? { x: totalX / totalNodes, y: totalY / totalNodes } : { x: 0, y: 0 },
@@ -433,7 +437,7 @@ export function prepareMacroConstellationFrame(params: {
 
   const densityAlphaMul = computeAdaptiveEdgeAlpha(snapshot.edges.length, lodState.semLod, config.adaptiveEdgeAlpha);
 
-  // 下钻至单一分组或全图仅剩 1 个聚簇时，直接展开展示簇内个体节点，不再被 L0 气泡重新聚合遮挡
+  // 下钻至单一分组或全图仅剩 1 个聚簇时，直接展开展示簇内个体节点，不再被 L0 气泡或逃逸标签遮挡
   const effectiveLodState: MacroLodState =
     cached.clusters.length <= 1
       ? {
@@ -443,6 +447,7 @@ export function prepareMacroConstellationFrame(params: {
           intraEdgeAlphaMul: 1,
           ordinaryNodeAlphaMul: 1,
           groupFrameAlphaMul: 1,
+          showEscapeLabels: false,
         }
       : lodState;
 
@@ -454,6 +459,7 @@ export function prepareMacroConstellationFrame(params: {
     clusterLinks: cached.clusterLinks,
     clusterAdjacency: cached.clusterAdjacency,
     nodeClusterMap: cached.nodeClusterMap,
+    nodeLabelMap: cached.nodeLabelMap,
     escapedNodes: cached.escapedNodes,
     escapedNodeSet: cached.escapedNodeSet,
     graphCenter: cached.graphCenter,
@@ -524,6 +530,13 @@ export function isMacroConstellationL0Active(params: {
   const lodState = computeMacroLodState(params.zoom, params.lodCfg, config);
   if (lodState.clusterMix <= 0.12) return false;
 
+  // 优先信任最新帧渲染的真实激活状态（兼容无 groups 的 zone/网格聚簇大图）
+  const rendered = getMacroRenderedHits(params.snapshot);
+  if (rendered) {
+    if (rendered.active) return true;
+    if (config.visualStyle === 'atlas-mesh') return false;
+  }
+
   const bubbles = getOrBuildGroupBubbles(params.snapshot, params.doc, params.engine);
   return bubbles.length > 1;
 }
@@ -549,6 +562,10 @@ export function hitTestMacroClusterBubble(params: {
 
   const renderedOrb = hitTestRenderedMacroOrb(params.snapshot, params.screenX, params.screenY, 7);
   if (renderedOrb?.groupId) return renderedOrb.groupId;
+
+  // atlas-mesh 下严禁回退至底层不可见的原始世界坐标气泡，避免空白处幽灵悬停/误下钻
+  const reg = getMacroRenderedHits(params.snapshot);
+  if (reg?.visualStyle === 'atlas-mesh') return null;
 
   const bubbles = getOrBuildGroupBubbles(params.snapshot, params.doc, params.engine);
   if (bubbles.length <= 1) return null;

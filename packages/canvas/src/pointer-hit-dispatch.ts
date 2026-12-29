@@ -1,10 +1,14 @@
 import type { ElementId, HitTarget, Point, TopoDocument, TopoEngineInstance } from '@kaiyangjs/core';
 import type { LodThresholdConfig } from '@kaiyangjs/scene';
 import {
+  getActiveMacroAnchorSpotlight,
+  getMacroRenderedHits,
   hitTestMacroClusterBubble,
   hitTestMacroClusterLink,
   hitTestMacroEscapeNode,
+  hitTestRenderedMacroAnchor,
   isMacroConstellationL0Active,
+  setActiveMacroAnchorSpotlight,
 } from './macro-constellation';
 import type { PickSnapshotResult } from './scene-builder';
 import type { ViewProjectionState } from './view-projection';
@@ -39,6 +43,7 @@ export function tryHandleMacroPointerDown(args: MacroPointerDownArgs): boolean {
 
   const escNodeId = hitTestMacroEscapeNode(snap, ix.downScreen.x, ix.downScreen.y, 5);
   if (escNodeId) {
+    setActiveMacroAnchorSpotlight(snap, null);
     ix.downHit = { kind: 'node', id: escNodeId, world: ix.downWorld };
     const curSel = selectionMirror.value;
     if (e.shiftKey) {
@@ -66,6 +71,7 @@ export function tryHandleMacroPointerDown(args: MacroPointerDownArgs): boolean {
     snapshot: snap,
   });
   if (bubbleGroupId) {
+    setActiveMacroAnchorSpotlight(snap, null);
     ix.downHit = { kind: 'group-header', id: bubbleGroupId, world: ix.downWorld, index: -1 };
     const curSel = selectionMirror.value;
     if (e.shiftKey) {
@@ -81,10 +87,24 @@ export function tryHandleMacroPointerDown(args: MacroPointerDownArgs): boolean {
     return true;
   }
 
+  // 兼容多组合并出的顶部锚点条（无单一 groupId）：单击切换聚光高亮而不向 engine.selection 写入伪造 ID
+  const renderedReg = getMacroRenderedHits(snap);
+  if (renderedReg?.visualStyle === 'atlas-mesh') {
+    const anchor = hitTestRenderedMacroAnchor(snap, ix.downScreen.x, ix.downScreen.y, 6);
+    if (anchor && !anchor.groupId) {
+      if (selectionMirror.value.length > 0) engine.selection.clear();
+      const prevAnchor = getActiveMacroAnchorSpotlight(snap);
+      setActiveMacroAnchorSpotlight(snap, prevAnchor === anchor.clusterId ? null : anchor.clusterId);
+      ix.readonlyPanCandidate = true;
+      return true;
+    }
+  }
+
   if (e.shiftKey) {
     ix.dragMode = 'brush';
     ix.brushRect = { x: ix.downWorld.x, y: ix.downWorld.y, width: 0, height: 0 };
   } else {
+    setActiveMacroAnchorSpotlight(snap, null);
     if (selectionMirror.value.length > 0) engine.selection.clear();
     ix.dragMode = 'pan';
     ix.dragThresholdPassed = true;
@@ -253,6 +273,7 @@ export function resolvePointerHoverHit(args: ResolveHoverHitArgs): HitTarget {
   let escHoverId: ElementId | null = null;
   let bubbleHoverId: ElementId | null = null;
   let linkHoverId: string | null = null;
+  let syntheticAnchorHoverId: string | null = null;
   if (macroCfg && lodCfg) {
     macroL0Active = isMacroConstellationL0Active({
       zoom: cam.zoom,
@@ -280,12 +301,20 @@ export function resolvePointerHoverHit(args: ResolveHoverHitArgs): HitTarget {
         });
       }
       if (!escHoverId && !bubbleHoverId) {
+        const reg = getMacroRenderedHits(snap);
+        if (reg?.visualStyle === 'atlas-mesh') {
+          const anchorHit = hitTestRenderedMacroAnchor(snap, curScreen.x, curScreen.y, 5);
+          if (anchorHit && !anchorHit.groupId) syntheticAnchorHoverId = anchorHit.clusterId;
+        }
+      }
+      if (!escHoverId && !bubbleHoverId && !syntheticAnchorHoverId) {
         linkHoverId = hitTestMacroClusterLink(snap, curScreen.x, curScreen.y, 8)?.linkId ?? null;
       }
     }
   }
   if (escHoverId) return { kind: 'node', id: escHoverId, world: curWorld };
   if (bubbleHoverId) return { kind: 'group-header', id: bubbleHoverId, world: curWorld, index: -1 };
+  if (syntheticAnchorHoverId) return { kind: 'group-header', id: syntheticAnchorHoverId, world: curWorld, index: -1 };
   if (linkHoverId) return { kind: 'edge', id: linkHoverId, world: curWorld };
   if (macroL0Active) return { kind: 'canvas', id: null, world: curWorld, index: -1 };
   return runSpatialHitTest(curWorld, snap);
