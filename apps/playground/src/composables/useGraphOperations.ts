@@ -1,4 +1,4 @@
-import { ref, type ComputedRef, type Ref, type ShallowRef } from 'vue';
+import { ref, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue';
 import type {
   EdgeRouteOverride,
   ElementId,
@@ -16,6 +16,7 @@ export interface GraphOperationsDeps {
   selectedIds: ShallowRef<readonly ElementId[]>;
   selectedNodeIds: ComputedRef<ElementId[]>;
   selectedEdgeIds: ComputedRef<ElementId[]>;
+  drillDownGroupId?: Ref<ElementId | null>;
   isReadonly: Ref<boolean>;
   zoneDim: Ref<string | null>;
   edgeAnchorMode: Ref<'edge' | 'center'>;
@@ -26,6 +27,14 @@ export interface GraphOperationsDeps {
   flashToast: (msg: string) => void;
 }
 
+export type SpacingPresetId = 'compact' | 'standard' | 'spacious';
+
+export const SPACING_PRESETS: Record<SpacingPresetId, { scale: number; nodeGap: number; rankGap: number }> = {
+  compact: { scale: 0.72, nodeGap: 130, rankGap: 95 },
+  standard: { scale: 1.0, nodeGap: 200, rankGap: 140 },
+  spacious: { scale: 1.35, nodeGap: 270, rankGap: 190 },
+};
+
 export function useGraphOperations(deps: GraphOperationsDeps) {
   const {
     engineInstance,
@@ -33,6 +42,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     selectedIds,
     selectedNodeIds,
     selectedEdgeIds,
+    drillDownGroupId = ref<ElementId | null>(null),
     isReadonly,
     zoneDim,
     edgeAnchorMode,
@@ -44,6 +54,128 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
   } = deps;
 
   const selectedLayout = ref<LayoutAlgorithmName>('dagre');
+  const layoutNodeGap = ref<number>(SPACING_PRESETS.standard.nodeGap);
+  const layoutRankGap = ref<number>(SPACING_PRESETS.standard.rankGap);
+  const spacingScale = ref<number>(1);
+
+  interface SpacingBaseline {
+    engine: TopoEngineInstance;
+    scopeKey: string;
+    clusters: Array<{ cx: number; cy: number; nodes: Array<{ id: ElementId; x: number; y: number }> }>;
+  }
+  let spacingBaseline: SpacingBaseline | null = null;
+
+  function resetSpacingBaseline() {
+    spacingBaseline = null;
+    spacingScale.value = 1;
+  }
+
+  watch([engineInstance, drillDownGroupId], () => {
+    resetSpacingBaseline();
+  });
+
+  function collectDescendantNodeIds(eng: TopoEngineInstance, groupId: ElementId): ElementId[] {
+    const out: ElementId[] = [];
+    const queue: ElementId[] = [groupId];
+    const visited = new Set<ElementId>([groupId]);
+    while (queue.length > 0) {
+      const gid = queue.shift()!;
+      const ch = eng.state.childrenOf(gid);
+      for (const nid of ch.nodes) out.push(nid);
+      for (const childGid of ch.groups) {
+        if (!visited.has(childGid)) {
+          visited.add(childGid);
+          queue.push(childGid);
+        }
+      }
+    }
+    return out;
+  }
+
+  function computeSpacingScopeKey(): string {
+    if (selectedNodeIds.value.length >= 2) {
+      return `sel:${[...selectedNodeIds.value].sort().join(',')}`;
+    }
+    if (drillDownGroupId.value) {
+      return `drill:${drillDownGroupId.value}`;
+    }
+    return 'graph';
+  }
+
+  function buildSpacingBaseline(eng: TopoEngineInstance, scopeKey: string): SpacingBaseline {
+    const doc = eng.getDocument();
+    const positions = doc.views[doc.activeView]?.positions ?? {};
+    const clusters: SpacingBaseline['clusters'] = [];
+
+    const pushCluster = (ids: readonly ElementId[]) => {
+      const pts: Array<{ id: ElementId; x: number; y: number }> = [];
+      let sx = 0;
+      let sy = 0;
+      for (const id of ids) {
+        const p = positions[id];
+        if (!p) continue;
+        pts.push({ id, x: p[0], y: p[1] });
+        sx += p[0];
+        sy += p[1];
+      }
+      if (pts.length >= 2) {
+        clusters.push({ cx: sx / pts.length, cy: sy / pts.length, nodes: pts });
+      }
+    };
+
+    if (selectedNodeIds.value.length >= 2) {
+      pushCluster(selectedNodeIds.value);
+    } else if (drillDownGroupId.value && eng.state.getGroup(drillDownGroupId.value)) {
+      pushCluster(collectDescendantNodeIds(eng, drillDownGroupId.value));
+    } else if (doc.groups.length > 0) {
+      const byGroup = new Map<ElementId, ElementId[]>();
+      const ungrouped: ElementId[] = [];
+      for (const n of doc.graph.nodes) {
+        if (n.groupId) {
+          const list = byGroup.get(n.groupId) ?? [];
+          list.push(n.id);
+          byGroup.set(n.groupId, list);
+        } else {
+          ungrouped.push(n.id);
+        }
+      }
+      for (const ids of byGroup.values()) pushCluster(ids);
+      if (clusters.length === 0) pushCluster(ungrouped);
+    } else {
+      pushCluster(doc.graph.nodes.map((n) => n.id));
+    }
+
+    return { engine: eng, scopeKey, clusters };
+  }
+
+  function handleScaleSpacing(nextScale: number) {
+    const eng = engineInstance.value;
+    if (!eng || isReadonly.value) return;
+    const clamped = Math.max(0.5, Math.min(1.8, Math.round(nextScale * 100) / 100));
+    const scopeKey = computeSpacingScopeKey();
+    if (!spacingBaseline || spacingBaseline.engine !== eng || spacingBaseline.scopeKey !== scopeKey) {
+      spacingBaseline = buildSpacingBaseline(eng, scopeKey);
+    }
+    spacingScale.value = clamped;
+    const positions: Array<{ id: ElementId; value: [number, number] }> = [];
+    for (const cluster of spacingBaseline.clusters) {
+      for (const pt of cluster.nodes) {
+        const nx = Math.round((cluster.cx + (pt.x - cluster.cx) * clamped) * 10) / 10;
+        const ny = Math.round((cluster.cy + (pt.y - cluster.cy) * clamped) * 10) / 10;
+        positions.push({ id: pt.id, value: [nx, ny] });
+      }
+    }
+    if (positions.length === 0) return;
+    eng.execute('node.setPosition', { positions }, { txLabel: 'layout:spacing-scale', allowMerge: true });
+    revisionTick.value += 1;
+  }
+
+  function handleApplySpacingPreset(preset: SpacingPresetId) {
+    const cfg = SPACING_PRESETS[preset];
+    layoutNodeGap.value = cfg.nodeGap;
+    layoutRankGap.value = cfg.rankGap;
+    handleScaleSpacing(cfg.scale);
+  }
 
   function toggleEdgeAnchorMode() {
     edgeAnchorMode.value = edgeAnchorMode.value === 'edge' ? 'center' : 'edge';
@@ -59,15 +191,18 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     const doc = eng.getDocument();
     const nextPos = runDocumentLayout(doc, {
       algorithm,
+      nodeGap: layoutNodeGap.value,
+      rankGap: layoutRankGap.value,
       respectHardPins: false,
       nodeZones: eng.zones.getProjection().nodeZone,
     });
     const positions = Object.entries(nextPos).map(([id, value]) => ({ id, value }));
     eng.execute('node.setPosition', { positions }, { txLabel: `layout:${algorithm}` });
+    resetSpacingBaseline();
     revisionTick.value += 1;
     window.setTimeout(() => topoViewRef.value?.fitView?.(), 16);
     const label = LAYOUT_OPTIONS.find((o) => o.value === algorithm)?.label ?? algorithm;
-    flashToast(`已应用全图「${label}」`);
+    flashToast(`已应用全图「${label}」（水平 ${layoutNodeGap.value}px / 垂直 ${layoutRankGap.value}px）`);
   }
 
   function handleRunSelectionLayout(algorithm: LayoutAlgorithmName = selectedLayout.value) {
@@ -80,10 +215,17 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     }
     selectedLayout.value = algorithm;
     const doc = eng.getDocument();
-    const nextPos = runSubgraphLayout(doc, targets, { algorithm, avoidOverlap: true, respectHardPins: true });
+    const nextPos = runSubgraphLayout(doc, targets, {
+      algorithm,
+      nodeGap: layoutNodeGap.value,
+      rankGap: layoutRankGap.value,
+      avoidOverlap: true,
+      respectHardPins: true,
+    });
     const positions = Object.entries(nextPos).map(([id, value]) => ({ id, value }));
     if (positions.length === 0) return;
     eng.execute('node.setPosition', { positions }, { txLabel: `layout:selection:${algorithm}` });
+    resetSpacingBaseline();
     revisionTick.value += 1;
     const label = LAYOUT_OPTIONS.find((o) => o.value === algorithm)?.label ?? algorithm;
     flashToast(`已对选中的 ${positions.length} 个节点执行「${label}」（其余节点保持不动）`);
@@ -428,6 +570,12 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
 
   return {
     selectedLayout,
+    layoutNodeGap,
+    layoutRankGap,
+    spacingScale,
+    handleScaleSpacing,
+    handleApplySpacingPreset,
+    resetSpacingBaseline,
     toggleEdgeAnchorMode,
     handleRunLayout,
     handleRunSelectionLayout,

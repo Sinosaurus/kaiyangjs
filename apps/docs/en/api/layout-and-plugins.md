@@ -8,13 +8,13 @@ Consolidated API signatures for Kaiyang's modular ecosystem packages. All pure f
 
 Deterministic full-graph layout returning `Record<ElementId, Vec2>`:
 
-| Option                | Type                                                                                      | Default     | Description                       |
-| :-------------------- | :---------------------------------------------------------------------------------------- | :---------- | :-------------------------------- |
-| `algorithm`           | `'dagre' \| 'elk-layered' \| 'grid' \| 'force' \| 'circular' \| 'concentric' \| 'radial'` | `'dagre'`   | Layout algorithm                  |
-| `direction`           | `'TB' \| 'BT' \| 'LR' \| 'RL'`                                                            | `'TB'`      | Layered layout direction          |
-| `nodeGap` / `rankGap` | `number`                                                                                  | `48` / `96` | Intra-rank and inter-rank spacing |
-| `seed`                | `number`                                                                                  | `42`        | Deterministic PRNG seed           |
-| `respectHardPins`     | `boolean`                                                                                 | `true`      | Keep `hard`-pinned nodes fixed    |
+| Option                | Type                                                                                      | Default                               | Description                                         |
+| :-------------------- | :---------------------------------------------------------------------------------------- | :------------------------------------ | :-------------------------------------------------- |
+| `algorithm`           | `'dagre' \| 'elk-layered' \| 'grid' \| 'force' \| 'circular' \| 'concentric' \| 'radial'` | `'dagre'`                             | Layout algorithm                                    |
+| `direction`           | `'TB' \| 'BT' \| 'LR' \| 'RL'`                                                            | `'TB'`                                | Layered layout direction                            |
+| `nodeGap` / `rankGap` | `number`                                                                                  | `215` / `145` (`grid`: `220` / `130`) | Horizontal/sibling step and vertical/rank/ring step |
+| `seed`                | `number`                                                                                  | `42`                                  | Deterministic PRNG seed                             |
+| `respectHardPins`     | `boolean`                                                                                 | `true`                                | Keep `hard`-pinned nodes fixed                      |
 
 ### `runSubgraphLayout(doc, nodeIds, opts?)`
 

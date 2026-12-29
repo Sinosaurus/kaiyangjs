@@ -12,14 +12,14 @@
 function runDocumentLayout(doc: TopoDocument, opts?: BatchLayoutOptions): Record<ElementId, Vec2>;
 ```
 
-| 参数字段          | 类型                                                                                      | 默认值    | 说明                                         |
-| :---------------- | :---------------------------------------------------------------------------------------- | :-------- | :------------------------------------------- |
-| `algorithm`       | `'dagre' \| 'elk-layered' \| 'grid' \| 'force' \| 'circular' \| 'concentric' \| 'radial'` | `'dagre'` | 内置布局算法名                               |
-| `direction`       | `'TB' \| 'BT' \| 'LR' \| 'RL'`                                                            | `'TB'`    | 分层布局方向（`dagre` / `elk-layered` 生效） |
-| `nodeGap`         | `number`                                                                                  | `48`      | 同层节点间距                                 |
-| `rankGap`         | `number`                                                                                  | `96`      | 相邻层级间距                                 |
-| `seed`            | `number`                                                                                  | `42`      | 确定性伪随机种子（确保相同输入输出逐位一致） |
-| `respectHardPins` | `boolean`                                                                                 | `true`    | 是否保持 `hard` 钉住节点位置不动             |
+| 参数字段          | 类型                                                                                      | 默认值                                         | 说明                                         |
+| :---------------- | :---------------------------------------------------------------------------------------- | :--------------------------------------------- | :------------------------------------------- |
+| `algorithm`       | `'dagre' \| 'elk-layered' \| 'grid' \| 'force' \| 'circular' \| 'concentric' \| 'radial'` | `'dagre'`                                      | 内置布局算法名                               |
+| `direction`       | `'TB' \| 'BT' \| 'LR' \| 'RL'`                                                            | `'TB'`                                         | 分层布局方向（`dagre` / `elk-layered` 生效） |
+| `nodeGap`         | `number`                                                                                  | `215`（`grid` 为 `220`）                       | 同层/水平节点步距                            |
+| `rankGap`         | `number`                                                                                  | `145`（`elk` `165` / `grid` `130` / 环 `200`） | 层间/垂直步距（同心圆与辐射布局为环间距）    |
+| `seed`            | `number`                                                                                  | `42`                                           | 确定性伪随机种子（确保相同输入输出逐位一致） |
+| `respectHardPins` | `boolean`                                                                                 | `true`                                         | 是否保持 `hard` 钉住节点位置不动             |
 
 ```ts
 import { runDocumentLayout } from '@kaiyangjs/layout';

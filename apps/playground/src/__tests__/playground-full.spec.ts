@@ -854,4 +854,29 @@ describe('useGraphOperations', () => {
     expect(revokeUrlSpy).toHaveBeenCalledTimes(2);
     expect(telemetrySnap.value).toBeTruthy();
   });
+
+  it('dynamically scales node spacing around centroid and applies compact/standard presets cleanly', () => {
+    const { engine, selectedIds, ops } = setupGraphOps();
+    selectedIds.value = ['sw-core-01', 'srv-app-01'];
+
+    const posA0 = [...engine.getDocument().views[VIEW_KEY_NONE]!.positions['sw-core-01']!] as [number, number];
+    const posB0 = [...engine.getDocument().views[VIEW_KEY_NONE]!.positions['srv-app-01']!] as [number, number];
+    const dist0 = Math.hypot(posB0[0] - posA0[0], posB0[1] - posA0[1]);
+
+    ops.handleApplySpacingPreset('compact');
+    expect(ops.spacingScale.value).toBe(0.72);
+    expect(ops.layoutNodeGap.value).toBe(130);
+    expect(ops.layoutRankGap.value).toBe(95);
+
+    const posA1 = engine.getDocument().views[VIEW_KEY_NONE]!.positions['sw-core-01']!;
+    const posB1 = engine.getDocument().views[VIEW_KEY_NONE]!.positions['srv-app-01']!;
+    const dist1 = Math.hypot(posB1[0] - posA1[0], posB1[1] - posA1[1]);
+    expect(dist1).toBeLessThan(dist0);
+    expect(dist1 / dist0).toBeCloseTo(0.72, 2);
+
+    // Restoring to standard 1.0x recovers baseline without drift
+    ops.handleApplySpacingPreset('standard');
+    expect(engine.getDocument().views[VIEW_KEY_NONE]!.positions['sw-core-01']).toEqual(posA0);
+    expect(engine.getDocument().views[VIEW_KEY_NONE]!.positions['srv-app-01']).toEqual(posB0);
+  });
 });

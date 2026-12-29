@@ -2,12 +2,17 @@
 import type { ElementId, LayoutAlgorithmName } from '@kaiyangjs/core';
 import UiIcon from '../UiIcon.vue';
 import { LAYOUT_OPTIONS, type ToolbarMenuId } from '../types';
+import { SPACING_PRESETS, type SpacingPresetId } from '../composables/useGraphOperations';
 
 defineProps<{
   openMenu: ToolbarMenuId | null;
   isReadonly: boolean;
   selectedLayout: LayoutAlgorithmName;
   selectedNodeIds: readonly ElementId[];
+  drillDownGroupId: ElementId | null;
+  spacingScale: number;
+  layoutNodeGap: number;
+  layoutRankGap: number;
   zoneDim: string | null;
   t: (key: string, params?: Record<string, string | number>) => string;
 }>();
@@ -16,6 +21,10 @@ const emit = defineEmits<{
   'toggle-menu': [id: ToolbarMenuId];
   'close-menus': [];
   'update:selectedLayout': [val: LayoutAlgorithmName];
+  'update:layoutNodeGap': [val: number];
+  'update:layoutRankGap': [val: number];
+  'scale-spacing': [scale: number];
+  'apply-spacing-preset': [preset: SpacingPresetId];
   'run-layout': [algo: LayoutAlgorithmName];
   'run-selection-layout': [algo: LayoutAlgorithmName];
   'run-incremental-layout': [];
@@ -61,6 +70,113 @@ const emit = defineEmits<{
           {{ t('menu.layoutRunAll') }}
         </button>
       </div>
+      <div class="menu-divider"></div>
+      <div class="menu-section" style="display: flex; align-items: center; justify-content: space-between">
+        <span>{{ t('menu.spacingSection') }}</span>
+        <span class="menu-hint" style="font-weight: 500; text-transform: none">{{
+          selectedNodeIds.length >= 2
+            ? t('menu.spacingScopeSel', { n: selectedNodeIds.length })
+            : drillDownGroupId
+              ? t('menu.spacingScopeDrill')
+              : t('menu.spacingScopeAll')
+        }}</span>
+      </div>
+      <div class="menu-pills">
+        <button
+          type="button"
+          :disabled="isReadonly"
+          :class="{ accent: Math.abs(spacingScale - SPACING_PRESETS.compact.scale) < 0.03 }"
+          @click="emit('apply-spacing-preset', 'compact')"
+        >
+          {{ t('menu.spacingCompact') }}
+        </button>
+        <button
+          type="button"
+          :disabled="isReadonly"
+          :class="{ accent: Math.abs(spacingScale - SPACING_PRESETS.standard.scale) < 0.03 }"
+          @click="emit('apply-spacing-preset', 'standard')"
+        >
+          {{ t('menu.spacingStandard') }}
+        </button>
+        <button
+          type="button"
+          :disabled="isReadonly"
+          :class="{ accent: Math.abs(spacingScale - SPACING_PRESETS.spacious.scale) < 0.03 }"
+          @click="emit('apply-spacing-preset', 'spacious')"
+        >
+          {{ t('menu.spacingSpacious') }}
+        </button>
+      </div>
+      <div class="menu-row" style="gap: 8px; padding-top: 2px">
+        <span class="menu-label" style="white-space: nowrap">{{ t('menu.spacingLiveScale') }}</span>
+        <input
+          :value="spacingScale"
+          :disabled="isReadonly"
+          type="range"
+          min="0.5"
+          max="1.8"
+          step="0.05"
+          style="flex: 1; accent-color: #38bdf8; cursor: pointer"
+          :title="t('menu.spacingLiveScaleTitle')"
+          @input="emit('scale-spacing', Number(($event.target as HTMLInputElement).value))"
+        />
+        <button
+          type="button"
+          :disabled="isReadonly"
+          style="min-width: 44px; padding: 2px 6px; font-size: 11px"
+          :title="t('menu.spacingResetScaleTitle')"
+          @click="emit('scale-spacing', 1)"
+        >
+          {{ spacingScale.toFixed(2) }}x
+        </button>
+      </div>
+      <div class="menu-row" style="gap: 8px; padding-top: 2px">
+        <span class="menu-label" style="white-space: nowrap">{{ t('menu.spacingNodeGap') }}</span>
+        <input
+          :value="layoutNodeGap"
+          :disabled="isReadonly"
+          type="range"
+          min="80"
+          max="360"
+          step="5"
+          style="flex: 1; accent-color: #38bdf8; cursor: pointer"
+          :title="t('menu.spacingNodeGapTitle')"
+          @input="emit('update:layoutNodeGap', Number(($event.target as HTMLInputElement).value))"
+        />
+        <button
+          type="button"
+          :disabled="isReadonly"
+          style="min-width: 44px; padding: 2px 6px; font-size: 11px"
+          :title="t('menu.spacingResetNodeGapTitle')"
+          @click="emit('update:layoutNodeGap', SPACING_PRESETS.standard.nodeGap)"
+        >
+          {{ layoutNodeGap }}px
+        </button>
+      </div>
+      <div class="menu-row" style="gap: 8px; padding-top: 2px">
+        <span class="menu-label" style="white-space: nowrap">{{ t('menu.spacingRankGap') }}</span>
+        <input
+          :value="layoutRankGap"
+          :disabled="isReadonly"
+          type="range"
+          min="60"
+          max="280"
+          step="5"
+          style="flex: 1; accent-color: #38bdf8; cursor: pointer"
+          :title="t('menu.spacingRankGapTitle')"
+          @input="emit('update:layoutRankGap', Number(($event.target as HTMLInputElement).value))"
+        />
+        <button
+          type="button"
+          :disabled="isReadonly"
+          style="min-width: 44px; padding: 2px 6px; font-size: 11px"
+          :title="t('menu.spacingResetRankGapTitle')"
+          @click="emit('update:layoutRankGap', SPACING_PRESETS.standard.rankGap)"
+        >
+          {{ layoutRankGap }}px
+        </button>
+      </div>
+      <div class="menu-divider"></div>
       <div class="menu-section">{{ t('menu.layoutLocal') }}</div>
       <button
         type="button"

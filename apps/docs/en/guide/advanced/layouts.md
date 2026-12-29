@@ -26,6 +26,8 @@ export function applyLayout(engine: TopoEngineInstance, algorithm: BuiltinLayout
   const doc = engine.getDocument();
   const nextPositions = runDocumentLayout(doc, {
     algorithm,
+    nodeGap: 160,
+    rankGap: 120,
     seed: doc.views[doc.activeView]?.layoutSeed ?? 42,
   });
 
@@ -35,6 +37,88 @@ export function applyLayout(engine: TopoEngineInstance, algorithm: BuiltinLayout
   });
 }
 ```
+
+## Controlling & Dynamically Adjusting Node Spacing
+
+Kaiyang supports two complementary ways to control node spacing: **layout gap options** (`nodeGap` / `rankGap`) when running a layout algorithm, and **live centroid scaling** for real-time slider adjustments without disturbing existing relative positions or drilled-down cluster structure.
+
+### 1. Layout Options: `nodeGap` and `rankGap`
+
+| Option    | Supported Algorithms                                       | Defaults                                                          | Description                                                       |
+| :-------- | :--------------------------------------------------------- | :---------------------------------------------------------------- | :---------------------------------------------------------------- |
+| `nodeGap` | `dagre` / `elk-layered` / `grid`                           | `dagre` & `elk-layered`: `215`; `grid`: `220` (`215` in subgraph) | Horizontal / sibling node step (`cellWidth` in `grid`)            |
+| `rankGap` | `dagre` / `elk-layered` / `grid` / `concentric` / `radial` | `dagre`: `145`; `elk-layered`: `165`; `grid`: `130`; rings: `200` | Vertical / inter-rank step (`ringGap` in `concentric` / `radial`) |
+
+For compact icon templates (such as `icon-label-below`) or dense host grids, pass smaller `nodeGap` / `rankGap` values (e.g., `nodeGap: 130, rankGap: 95`):
+
+```ts
+import { runDocumentLayout, runSubgraphLayout } from '@kaiyangjs/layout';
+
+// 1) Compact full-graph layout
+const compactPos = runDocumentLayout(engine.getDocument(), {
+  algorithm: 'grid',
+  nodeGap: 130,
+  rankGap: 95,
+});
+engine.execute('node.setPosition', {
+  positions: Object.entries(compactPos).map(([id, value]) => ({ id, value })),
+});
+
+// 2) Compact subgraph relayout inside a specific group
+const groupNodeIds = engine.state.childrenOf('grp-waf').nodes;
+const subPos = runSubgraphLayout(engine.getDocument(), groupNodeIds, {
+  algorithm: 'grid',
+  nodeGap: 120,
+  rankGap: 96,
+  avoidOverlap: true,
+});
+engine.execute('node.setPosition', {
+  positions: Object.entries(subPos).map(([id, value]) => ({ id, value })),
+});
+```
+
+### 2. Live Slider Spacing Adjustment (Preserving Structure + Single-Step Undo)
+
+When viewing a **drilled-down group** or hand-tuned coordinates, re-running a batch layout can scramble relative positions. Snapshot baseline coordinates once, scale offsets around the centroid, and commit with `allowMerge: true` so continuous slider dragging updates live and collapses into a single `Ctrl/Cmd+Z` undo entry:
+
+```ts
+import type { ElementId, TopoEngineInstance } from '@kaiyangjs/core';
+
+/**
+ * Snapshots a node set's centroid baseline and returns a live scaler
+ * suitable for binding directly to an <input type="range"> slider.
+ * Use scale < 1 (e.g. 0.72) to tighten spacing, or > 1 (e.g. 1.35) to widen it.
+ */
+export function createLiveSpacingController(engine: TopoEngineInstance, targetNodeIds: readonly ElementId[]) {
+  const doc = engine.getDocument();
+  const positions = doc.views[doc.activeView]?.positions ?? {};
+  const pts = targetNodeIds
+    .map((id) => (positions[id] ? { id, x: positions[id][0], y: positions[id][1] } : null))
+    .filter((p): p is { id: ElementId; x: number; y: number } => p !== null);
+
+  const cx = pts.reduce((s, p) => s + p.x, 0) / (pts.length || 1);
+  const cy = pts.reduce((s, p) => s + p.y, 0) / (pts.length || 1);
+
+  return (scale: number) => {
+    const clamped = Math.max(0.5, Math.min(1.8, scale));
+    engine.execute(
+      'node.setPosition',
+      {
+        positions: pts.map((p) => ({
+          id: p.id,
+          value: [
+            Math.round((cx + (p.x - cx) * clamped) * 10) / 10,
+            Math.round((cy + (p.y - cy) * clamped) * 10) / 10,
+          ] as [number, number],
+        })),
+      },
+      { txLabel: 'layout:spacing-scale', allowMerge: true }
+    );
+  };
+}
+```
+
+> In the Playground toolbar, open **Layout & Zones → Node Spacing (Live)** to try presets (**Compact / Standard / Spacious**), the real-time centroid scale slider, and `nodeGap` / `rankGap` sliders. When drilled into a group or with ≥2 nodes selected, scaling automatically targets that scope.
 
 ## Subgraph Relayout (`runSubgraphLayout`)
 

@@ -182,6 +182,11 @@ const {
 
 const {
   selectedLayout,
+  layoutNodeGap,
+  layoutRankGap,
+  spacingScale,
+  handleScaleSpacing,
+  handleApplySpacingPreset,
   toggleEdgeAnchorMode,
   handleRunLayout,
   handleRunSelectionLayout,
@@ -201,6 +206,7 @@ const {
   selectedIds,
   selectedNodeIds,
   selectedEdgeIds,
+  drillDownGroupId,
   isReadonly,
   zoneDim,
   edgeAnchorMode,
@@ -597,11 +603,19 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           :is-readonly="isReadonly"
           :selected-layout="selectedLayout"
           :selected-node-ids="selectedNodeIds"
+          :drill-down-group-id="drillDownGroupId"
+          :spacing-scale="spacingScale"
+          :layout-node-gap="layoutNodeGap"
+          :layout-rank-gap="layoutRankGap"
           :zone-dim="zoneDim"
           :t="t"
           @toggle-menu="toggleMenu"
           @close-menus="closeMenus"
           @update:selected-layout="selectedLayout = $event"
+          @update:layout-node-gap="layoutNodeGap = $event"
+          @update:layout-rank-gap="layoutRankGap = $event"
+          @scale-spacing="handleScaleSpacing"
+          @apply-spacing-preset="handleApplySpacingPreset"
           @run-layout="handleRunLayout"
           @run-selection-layout="handleRunSelectionLayout"
           @run-incremental-layout="handleRunIncrementalLayout"

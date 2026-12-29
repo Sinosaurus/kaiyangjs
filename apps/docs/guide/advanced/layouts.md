@@ -26,6 +26,8 @@ export function applyLayout(engine: TopoEngineInstance, algorithm: BuiltinLayout
   const doc = engine.getDocument();
   const nextPositions = runDocumentLayout(doc, {
     algorithm,
+    nodeGap: 160,
+    rankGap: 120,
     seed: doc.views[doc.activeView]?.layoutSeed ?? 42,
   });
 
@@ -35,6 +37,87 @@ export function applyLayout(engine: TopoEngineInstance, algorithm: BuiltinLayout
   });
 }
 ```
+
+## 控制节点间距与动态调节
+
+Kaiyang 提供两种互补的节点间距控制方式：**布局参数配置**（`nodeGap` / `rankGap`，用于重排时控制目标密度）与**质心实时缩放**（用于不打乱既有相对拓扑结构或下钻分组时的滑块动态调节）。
+
+### 1. 布局参数：`nodeGap` 与 `rankGap`
+
+| 参数      | 适用算法                                                   | 默认值                                                                | 说明                                                    |
+| :-------- | :--------------------------------------------------------- | :-------------------------------------------------------------------- | :------------------------------------------------------ |
+| `nodeGap` | `dagre` / `elk-layered` / `grid`                           | `dagre`・`elk-layered`: `215`；`grid`: `220`（子图 `215`）            | 同层相邻节点水平步距（`grid` 对应单元格宽 `cellWidth`） |
+| `rankGap` | `dagre` / `elk-layered` / `grid` / `concentric` / `radial` | `dagre`: `145`；`elk-layered`: `165`；`grid`: `130`；同心/辐射: `200` | 相邻层级垂直步距（同心圆/辐射布局对应环间距 `ringGap`） |
+
+当节点为紧凑图标样式（如 `icon-label-below`）或高密度主机矩阵时，可直接调小 `nodeGap` / `rankGap`（例如 `nodeGap: 130, rankGap: 95`）：
+
+```ts
+import { runDocumentLayout, runSubgraphLayout } from '@kaiyangjs/layout';
+
+// 1) 全图按紧凑间距重排
+const compactPos = runDocumentLayout(engine.getDocument(), {
+  algorithm: 'grid',
+  nodeGap: 130,
+  rankGap: 95,
+});
+engine.execute('node.setPosition', {
+  positions: Object.entries(compactPos).map(([id, value]) => ({ id, value })),
+});
+
+// 2) 仅对选中节点 / 单个分组内节点按指定间距局部重排
+const groupNodeIds = engine.state.childrenOf('grp-waf').nodes;
+const subPos = runSubgraphLayout(engine.getDocument(), groupNodeIds, {
+  algorithm: 'grid',
+  nodeGap: 120,
+  rankGap: 96,
+  avoidOverlap: true,
+});
+engine.execute('node.setPosition', {
+  positions: Object.entries(subPos).map(([id, value]) => ({ id, value })),
+});
+```
+
+### 2. 滑块实时动态调节间距（不破坏相对结构 + 单步撤销）
+
+当画布处于**分组下钻**或已有手工微调过的坐标时，直接跑全图重排会打乱节点相对位置。推荐缓存一次基准坐标，围绕质心按比例缩放并通过 `allowMerge: true` 提交——这样拖拽滑块时既能实时预览，又会在撤销栈中自动合并为单一步骤（按一次 `Ctrl/Cmd+Z` 即可还原）：
+
+```ts
+import type { ElementId, TopoEngineInstance } from '@kaiyangjs/core';
+
+/**
+ * 捕获一组节点的质心基准，返回一个可绑定到 <input type="range"> 的实时缩放函数。
+ * scale < 1 收紧间距（如 0.72），scale > 1 拉宽间距（如 1.35）。
+ */
+export function createLiveSpacingController(engine: TopoEngineInstance, targetNodeIds: readonly ElementId[]) {
+  const doc = engine.getDocument();
+  const positions = doc.views[doc.activeView]?.positions ?? {};
+  const pts = targetNodeIds
+    .map((id) => (positions[id] ? { id, x: positions[id][0], y: positions[id][1] } : null))
+    .filter((p): p is { id: ElementId; x: number; y: number } => p !== null);
+
+  const cx = pts.reduce((s, p) => s + p.x, 0) / (pts.length || 1);
+  const cy = pts.reduce((s, p) => s + p.y, 0) / (pts.length || 1);
+
+  return (scale: number) => {
+    const clamped = Math.max(0.5, Math.min(1.8, scale));
+    engine.execute(
+      'node.setPosition',
+      {
+        positions: pts.map((p) => ({
+          id: p.id,
+          value: [
+            Math.round((cx + (p.x - cx) * clamped) * 10) / 10,
+            Math.round((cy + (p.y - cy) * clamped) * 10) / 10,
+          ] as [number, number],
+        })),
+      },
+      { txLabel: 'layout:spacing-scale', allowMerge: true }
+    );
+  };
+}
+```
+
+> 在 Playground 顶部工具栏打开 **「布局与分区」→「节点间距（动态调节）」** 即可直接体验预设档位（紧凑 / 标准 / 宽松）、质心实时缩放滑块以及 `nodeGap` / `rankGap` 滑块；若当前处于分组下钻或已框选 ≥2 个节点，滑块会自动仅作用于对应范围。
 
 ## 框选局部子图布局（`runSubgraphLayout`）
 
