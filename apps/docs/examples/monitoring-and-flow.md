@@ -2,15 +2,17 @@
 
 **适用场景**：运维大屏需要以 2Hz 频率实时刷新设备 CPU / 告警状态而不污染撤销栈；同时支持播放请求/攻击链路的逐跳流转动画，以及对比“发布前基线 vs 当前拓扑”的结构差异并高亮变更节点。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="MonitoringAndFlowCanvasDemo.vue" title="monitoring-and-flow（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo vue="MonitoringFlowDemo.vue" title="2Hz 实时遥测、链路流转动画与 Diff 基线对比" description="点击“启动 2Hz 实时遥测”观察 CPU 进度条与告警边框高频跳动；点击“播放链路流转”体验分阶段光点动画与步骤序号徽章。" />
+:::
 
 ## 核心知识点
 

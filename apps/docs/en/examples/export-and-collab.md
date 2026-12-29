@@ -2,16 +2,18 @@
 
 Demonstrates zero-DOM vector SVG export (`@kaiyangjs/export-svg`), tiled streaming high-res PNG export (`@kaiyangjs/export-png`), and dual-screen Yjs CRDT live collaboration (`@kaiyangjs/collab-yjs`).
 
-## Native Implementation (`@kaiyangjs/canvas`)
+## Live Demo
 
-Use `createTopoCanvas` directly without Vue (easily reused in React `useEffect`, Svelte, or plain DOM):
+Switch tabs below to compare the **Native (`@kaiyangjs/canvas`)** and **Vue 3 (`@kaiyangjs/vue`)** implementations. The Canvas runtime works without Vue and can be reused in React `useEffect`, Svelte, or plain DOM.
 
-<demo vue="ExportAndCollabCanvasDemo.vue" title="export-and-collab (Canvas Runtime)" description="Zero @kaiyangjs/vue: Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
+::: demo-tabs sync="framework"
+@tab Native (@kaiyangjs/canvas)
+<demo vue="ExportAndCollabCanvasDemo.vue" title="export-and-collab (Canvas Runtime)" description="Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
 
-## Vue 3 Implementation (`@kaiyangjs/vue`)
-
+@tab Vue 3 (@kaiyangjs/vue)
 <demo
   vue="ExportCollabDemo.vue"
   title="Vector SVG / Tiled PNG Export and Dual-Screen Yjs Collaboration"
   description="Edit either canvas to watch real-time CRDT sync and presence updates, or export vector SVG and 2x high-res PNG."
 />
+:::

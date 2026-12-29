@@ -1,6 +1,6 @@
 # 拓扑场景示例库
 
-对标 [AntV X6 官方示例库](https://x6.antv.antgroup.com/zh/examples/) 的 **5 大分类、16 个子类**，并结合 Kaiyang 企业级扩展能力，这里提供 **40 个示例页面**。每个页面均采用 **「原生无框架实现（`@kaiyangjs/canvas`） → Vue 3 实现（`@kaiyangjs/vue`）」** 的上下对比结构，方便直接对比原生与框架接入写法，并平滑扩展至 React 等其它框架。
+对标 [AntV X6 官方示例库](https://x6.antv.antgroup.com/zh/examples/) 的 **5 大分类、16 个子类**，并结合 Kaiyang 企业级扩展能力，这里提供 **40 个示例页面**。每个页面均通过 **Tab 标签页**整合 **「原生无框架（`@kaiyangjs/canvas`）」** 与 **「Vue 3（`@kaiyangjs/vue`）」** 两种实现（切换选择跨页同步记忆），方便直接对比原生与框架接入写法，并平滑扩展至 React 等其它框架。
 
 ## 场景案例（Showcase）
 

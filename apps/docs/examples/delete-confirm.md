@@ -2,19 +2,21 @@
 
 演示通过 `<TopoView :confirm-delete="..." />` 在用户按下 `Delete` / `Backspace` 键或调用 `topoRef.requestDelete(ids?)` 删除节点、连线前弹出二次确认弹框，防止误删关键拓扑元素，并完整支持内置弹框、自定义文案配置以及接入外部异步 UI 弹框（如 Element Plus / Ant Design Vue）。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="DeleteConfirmCanvasDemo.vue" title="delete-confirm（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="DeleteConfirmDemo.vue"
   title="删除节点与连线前二次确认弹框"
   description="切换三种确认模式（内置默认弹框 / 自定义动态文案 / 外部异步确认回调），选中节点或连线按 Delete 键或点击工具栏按钮体验拦截、取消与撤销恢复。"
 />
+:::
 
 ## 三种配置方式
 

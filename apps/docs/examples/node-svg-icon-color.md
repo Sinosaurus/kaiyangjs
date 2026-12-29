@@ -2,19 +2,21 @@
 
 演示节点图标原生支持 **SVG 格式**（内联 `<svg>` 源码、`data:image/svg+xml` Data URI 与 `.svg` 资源路径），并在运行时通过修改 `node.attrs.iconColor`（或 `iconTint` / 样式 `iconTint`）实时动态切换 SVG 图标颜色，适用于设备状态告警、链路健康度与主题自适应场景。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="NodeSvgIconColorCanvasDemo.vue" title="node-svg-icon-color（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="NodeSvgIconColorDemo.vue"
   title="节点 SVG 图标与动态着色"
   description="点击画布中任意节点后选择色板或自定义取色器，实时重着色内联 currentColor SVG、固定 fill SVG 以及 data:image/svg+xml 图标。"
 />
+:::
 
 ## 关键能力说明
 

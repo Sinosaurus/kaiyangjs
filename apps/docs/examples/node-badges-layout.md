@@ -4,19 +4,21 @@
 
 > 若需要了解基础的模板预设角标尺寸（`xs ~ xl`）、聚合数量徽章（`×N`）与点击事件区分，请先阅读 [节点角标与聚合徽章展示](/examples/node-badges)。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="NodeBadgesLayoutCanvasDemo.vue" title="node-badges-layout（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="NodeBadgesLayoutDemo.vue"
   title="多角标贴边外排、数量增减、4 种形态与自定义样式"
   description="画布初始展示了水平外排、垂直外排、4 种几何形态与描边样式、以及图标角标叠加置底六边形大外框的效果；选中任意节点即可通过顶部工具栏实时调整数量、方向、贴边间距、放置模式与形状。"
 />
+:::
 
 ## 数据结构：`attrs.badges`
 

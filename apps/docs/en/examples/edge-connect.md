@@ -2,19 +2,21 @@
 
 **Use Case**: Allow users to draw new edges interactively by dragging from node ports or node bodies, while listening to `@edge-create` for validation and metadata enrichment.
 
-## Native Implementation (`@kaiyangjs/canvas`)
+## Live Demo
 
-Use `createTopoCanvas` directly without Vue (easily reused in React `useEffect`, Svelte, or plain DOM):
+Switch tabs below to compare the **Native (`@kaiyangjs/canvas`)** and **Vue 3 (`@kaiyangjs/vue`)** implementations. The Canvas runtime works without Vue and can be reused in React `useEffect`, Svelte, or plain DOM.
 
-<demo vue="EdgeConnectCanvasDemo.vue" title="edge-connect (Canvas Runtime)" description="Zero @kaiyangjs/vue: Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
+::: demo-tabs sync="framework"
+@tab Native (@kaiyangjs/canvas)
+<demo vue="EdgeConnectCanvasDemo.vue" title="edge-connect (Canvas Runtime)" description="Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
 
-## Vue 3 Implementation (`@kaiyangjs/vue`)
-
+@tab Vue 3 (@kaiyangjs/vue)
 <demo
   vue="EdgeConnectDemo.vue"
   title="Three Ways to Create Edges: Port Drag, Connect Mode and Transaction"
   description="Hover or select any node and drag from its 4 side handles to another node, or switch to full-node connect mode."
 />
+:::
 
 ## Three Creation Modes
 

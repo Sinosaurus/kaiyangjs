@@ -2,15 +2,17 @@
 
 **适用场景**：面向数百至数千节点的多集群全域全景拓扑，开启 `:macro-constellation="true"` 后，在 L0 宏观缩放层级自动收敛为 **玻璃拟态星团气泡 + 健康比例环 + 聚合跨簇主干光弧 + 可交互故障逃逸信标**，并在放大至 L1 → L2 → L3 时无跳变平滑展开。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="MacroConstellationCanvasDemo.vue" title="macro-constellation（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo vue="MacroConstellationDemo.vue" title="300 节点 6 星团 · 五种宏观星图风格演进" description="内置 5 套宏观星图视觉风格（默认「轨道星环」orbital，可一键切换深空雷达 / 微缩星云 / 2.5D 分层 / 液态星云）；点击 L0 / L1 / L2 / L3 体验平滑演进，支持悬停聚光、单击锁定、双击下钻与故障信标直达。" />
+:::
 
 ## 五种内置视觉风格（`visualStyle`）
 

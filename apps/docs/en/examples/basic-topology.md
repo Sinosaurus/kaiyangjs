@@ -2,23 +2,25 @@
 
 **Use Case**: Monitoring dashboards, ticket pages, or CMDB asset cards that only need read-only rendering, hover tooltips, and zoom/focus with the smallest possible bundle.
 
-## Native Implementation (`@kaiyangjs/canvas`)
+## Live Demo
 
-Mount directly onto any DOM container with `createTopoCanvas` from `@kaiyangjs/canvas` (zero `@kaiyangjs/vue` dependency — reusable inside React `useEffect`, Svelte, or plain DOM):
+Switch tabs below to compare the **Native (`@kaiyangjs/canvas`)** and **Vue 3 (`@kaiyangjs/vue`)** implementations. The Canvas runtime works without Vue and can be reused in React `useEffect`, Svelte, or plain DOM.
 
+::: demo-tabs sync="framework"
+@tab Native (@kaiyangjs/canvas)
 <demo
   vue="BasicTopologyCanvasDemo.vue"
   title="Minimal Topology and Read-Only Mode (Canvas Runtime)"
   description="Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas with read-only panning, fit, and alert focus."
 />
 
-## Vue 3 Implementation (`@kaiyangjs/vue`)
-
+@tab Vue 3 (@kaiyangjs/vue)
 <demo
   vue="BasicTopologyDemo.vue"
   title="Minimal Topology and Read-Only Mode"
   description="Read-only mode enabled: left-drag pans directly, hover nodes for tooltips, and use the toolbar to fit or focus alert nodes."
 />
+:::
 
 ## Key Highlights
 

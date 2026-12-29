@@ -2,19 +2,21 @@
 
 **适用场景**：在交互式拓扑编辑器中，让用户通过鼠标拖拽直接在两个节点之间新建连线，或通过编程事务动态添加连线，同时监听 `@edge-create` 完成业务校验与属性补充。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="EdgeConnectCanvasDemo.vue" title="edge-connect（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="EdgeConnectDemo.vue"
   title="三种创建连线方式：四侧端口拖拽、整节点连线模式与代码创建"
   description="默认开启端口连接能力，将鼠标悬停或单击选中任意节点，从节点四侧出现的连接端口拖向目标节点即可建边；也可切换到「整节点连线模式」直接拖拉节点建边。"
 />
+:::
 
 ## 三种创建连线方式
 

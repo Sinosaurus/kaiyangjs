@@ -8,19 +8,19 @@
 - Ellipses and rectangles use **hollow border & label hit-testing**, so clicking inside a zone still interacts with underlying topology nodes and edges.
 - Select any plot and click **Lock** to prevent accidental dragging/deletion and enable **click-through** to underlying topology elements; press `Delete`/`Backspace` to remove an unlocked plot, or `Esc` to return to select mode.
 
-## Native Implementation (`@kaiyangjs/canvas`)
+Switch tabs below to compare the **Native (`@kaiyangjs/canvas`)** and **Vue 3 (`@kaiyangjs/vue`)** implementations. The Canvas runtime works without Vue and can be reused in React `useEffect`, Svelte, or plain DOM.
 
-Use `createTopoCanvas` directly without Vue (easily reused in React `useEffect`, Svelte, or plain DOM):
+::: demo-tabs sync="framework"
+@tab Native (@kaiyangjs/canvas)
+<demo vue="TacticalPlotCanvasDemo.vue" title="tactical-plot (Canvas Runtime)" description="Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
 
-<demo vue="TacticalPlotCanvasDemo.vue" title="tactical-plot (Canvas Runtime)" description="Zero @kaiyangjs/vue: Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
-
-## Vue 3 Implementation (`@kaiyangjs/vue`)
-
+@tab Vue 3 (@kaiyangjs/vue)
 <demo
   vue="TacticalPlotDemo.vue"
   title="Tactical Plotting and Vector Markup"
   description="Pick any plotting tool and drag or click on the canvas. Supports 8 primitives, 4 factions, hollow hit-testing, lock click-through, and undo/redo."
 />
+:::
 
 ## Key Capabilities
 

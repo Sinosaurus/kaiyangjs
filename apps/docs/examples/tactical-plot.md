@@ -8,19 +8,19 @@
 - 椭圆与矩形采用**空心边框与标签命中**，不会阻塞内部底层拓扑节点的点击与拖拽。
 - 选中任意标绘后点击**锁定**，即可防止误拖与误删，并支持底层拓扑的**点击穿透**；按 `Delete`/`Backspace` 可删除未锁定标绘，按 `Esc` 返回选择态。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
-
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="TacticalPlotCanvasDemo.vue" title="tactical-plot（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="TacticalPlotDemo.vue"
   title="红蓝战术标绘与矢量态势标注"
   description="选择任意工具拖拽或点击标绘，支持 8 类图元、4 种阵营、空心区域命中、锁定穿透与按序撤销。"
 />
+:::
 
 ## 核心特性
 

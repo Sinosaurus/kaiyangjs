@@ -2,19 +2,21 @@
 
 **适用场景**：在企业级网络与云架构拓扑中，分组（Group）同样需要像节点一样携带主备状态、SLA 等级、告警计数、下挂数量或自定义图标角标。Kaiyang 让分组的 `attrs.badges` 与节点保持完全一致的布局和样式体系，并自动兼容**展开外框**与**折叠卡片**两种形态。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="GroupBadgesCanvasDemo.vue" title="group-badges（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="GroupBadgesDemo.vue"
   title="分组贴边外排角标、4 种形态、图标角标与语义状态集"
   description="通过顶部工具栏实时增减左侧分组外排角标数量、切换水平/垂直排布、贴边间距、放置模式与几何形态，也可一键折叠分组观察角标自动贴合折叠卡片，并点击任意角标触发 @badge-click。"
 />
+:::
 
 ## 完整配置方式（与节点 `attrs.badges` 完全对齐）
 

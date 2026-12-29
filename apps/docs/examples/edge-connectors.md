@@ -2,19 +2,21 @@
 
 对标 AntV X6 **边 · 连线（Connectors & Anchors）**，展示相同起止节点间 **5 条平行边** 自动光滑二次贝塞尔扇形展开、圆角 90° 正交折线、直线连接，以及 **贴边锚点（`edge`）与中心锚点（`center`）** 的实时切换对比。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="EdgeConnectorsCanvasDemo.vue" title="edge-connectors（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="EdgeConnectorsDemo.vue"
   title="平行边扇形展开与连接器/锚点对比"
   description="点击上方按钮切换不同连线形态（光滑曲线、直线、圆角正交）以及贴边（edge）/中心（center）锚点模式，观察多条平行边如何自动错开防重叠。"
 />
+:::
 
 ## 关键能力说明
 

@@ -4,16 +4,18 @@
 
 > For preset sizes (`xs~xl`) and `×N` aggregate counters, see [Node Badges & Aggregate Counters](/en/examples/node-badges).
 
-## Native Implementation (`@kaiyangjs/canvas`)
+## Live Demo
 
-Use `createTopoCanvas` directly without Vue (easily reused in React `useEffect`, Svelte, or plain DOM):
+Switch tabs below to compare the **Native (`@kaiyangjs/canvas`)** and **Vue 3 (`@kaiyangjs/vue`)** implementations. The Canvas runtime works without Vue and can be reused in React `useEffect`, Svelte, or plain DOM.
 
-<demo vue="NodeBadgesLayoutCanvasDemo.vue" title="node-badges-layout (Canvas Runtime)" description="Zero @kaiyangjs/vue: Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
+::: demo-tabs sync="framework"
+@tab Native (@kaiyangjs/canvas)
+<demo vue="NodeBadgesLayoutCanvasDemo.vue" title="node-badges-layout (Canvas Runtime)" description="Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
 
-## Vue 3 Implementation (`@kaiyangjs/vue`)
-
+@tab Vue 3 (@kaiyangjs/vue)
 <demo
   vue="NodeBadgesLayoutDemo.vue"
   title="Multi-Badge Outer Layout, 4 Shapes and Custom Styling"
   description="Select any node to adjust badge count, stacking direction, edge margin, placement mode, and shape live."
 />
+:::

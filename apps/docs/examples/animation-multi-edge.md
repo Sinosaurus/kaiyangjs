@@ -9,19 +9,21 @@ Kaiyang 提供四种开箱即用的多边并发触发方式，所有同时出发
 3. **指定多步并发（`activeSteps: number[]`）**：精确指定需要同时点亮与流转的多个步骤下标；
 4. **独立多边字典（`:edge-animations`）**：为每条连线单独配置特效、主色、速度、序号标签与 `ping-pong` / `round-trip` 箭头回流。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="AnimationMultiEdgeCanvasDemo.vue" title="animation-multi-edge（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="AnimationMultiEdgeDemo.vue"
   title="多条连线同时出发、并行分流与箭头回流"
   description="切换单点 4 路扇出、全链路并行并发、指定多步同时激活以及多边异色并发 + 箭头回流四种模式。"
 />
+:::
 
 ## 常用写法
 

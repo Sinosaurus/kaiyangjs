@@ -2,19 +2,21 @@
 
 对标 AntV X6 **场景案例 · 使用场景（DAG / 流程图）**，展示一个完整的多节点 AI 智能体编排工作流：包含输入入口、知识库检索、LLM 推理、并行工具调用、结构化输出与监控汇报，并集成 Dagre 自动排版与实时流光动画。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="ShowcaseDagWorkflowCanvasDemo.vue" title="showcase-dag-workflow（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="ShowcaseDagWorkflowDemo.vue"
   title="AI 智能体 DAG 流程编排"
   description="点击上方按钮可一键切换从左到右（LR）或从上到下（TB）的 Dagre 自动排版、启停数据流动动画，或切换焦点模式高亮当前节点的上下游链路。"
 />
+:::
 
 ## 关键能力说明
 

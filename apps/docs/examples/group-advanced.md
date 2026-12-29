@@ -2,19 +2,21 @@
 
 **适用场景**：面向机房机柜、安全域集群与跨区域逻辑拓扑，分组不仅作为视觉容器存在，还支持**四向标题与竖排换行**、**分组级连线（分组↔分组、分组↔节点、节点↔组内节点）**、**按包围盒一键绑定/解绑成员**以及**独立下钻视图**。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="GroupAdvancedCanvasDemo.vue" title="group-advanced（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="GroupAdvancedDemo.vue"
   title="四向竖排标题、分组连线、包围盒绑定工具条与分组下钻"
   description="切换左侧分组标题的 4 个方位（含 vertical-lr 竖排自动换行）；悬停分组或节点边缘可拖拽四向手柄直接连线；单击分组边框可呼出包围盒绑定/解绑工具条；点击“下钻左侧分组”体验子图下钻与外部代理端点。"
 />
+:::
 
 ## 四大分组进阶能力
 

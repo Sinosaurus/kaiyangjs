@@ -2,15 +2,17 @@
 
 **适用场景**：监控大屏、工单详情页或 CMDB 资产卡片中只需要“只读展示一张拓扑图 + 鼠标悬浮查看详情 + 缩放聚焦”，不需要拖拽编辑、不需要前端重排布局，要求首屏包体尽可能小。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-直接使用 `@kaiyangjs/canvas` 提供的 `createTopoCanvas` 挂载到任意 DOM 容器，不依赖 `@kaiyangjs/vue`（后续同样的方式可直接迁入 React `useEffect`、Svelte 等）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="BasicTopologyCanvasDemo.vue" title="最小拓扑与纯展示轻量模式（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载，支持只读平移、全局居中与聚焦告警节点。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo vue="BasicTopologyDemo.vue" title="最小拓扑与纯展示轻量模式" description="只读模式开启：左键拖动直接平移画布，悬停节点查看 Tooltip，点击上方按钮居中或聚焦告警节点。" />
+:::
 
 ## 核心知识点
 

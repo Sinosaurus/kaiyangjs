@@ -4,19 +4,21 @@
 
 > 若需要了解边标签的基础动态文本刷新与拾取优先交互，请参考 [边标签与动态数据标注](/examples/edge-labels)。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="EdgeLabelStylingCanvasDemo.vue" title="edge-label-styling（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="EdgeLabelStylingDemo.vue"
   title="边标签多文案、定位偏移与视觉样式自定义"
   description="画布展示了品牌胶囊、起/中/终三段多文案、告警红底、百分比定位 + 二维偏移、透明直角线框 5 种边标签风格；选中任意连线后可通过上方工具栏实时切换预设或微调样式。"
 />
+:::
 
 ## 两种配置方式
 

@@ -2,15 +2,17 @@
 
 **适用场景**：数据中心和云安全架构中，既需要按“安全域 / 网段 / 设备类型”一键切换业务分区泳道，又需要允许用户把任意高可用集群编入可折叠的 UI 分组，且支持缩小时自动折叠减噪。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="GroupAndZoneCanvasDemo.vue" title="嵌套分组折叠与安全域分区泳道（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 实时切换自由视图、安全域分区、IP 网段分区与设备类型分区，并支持一键折叠或展开全部分组。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo vue="GroupZoneDemo.vue" title="嵌套分组与多维业务分区" description="切换安全域/IP 网段/设备类型泳道，或勾选“缩小时自动折叠”后滚轮缩小画布；双击分组标题栏或点击右上角 [−] 可原地折叠。" />
+:::
 
 ## 核心知识点
 

@@ -4,19 +4,21 @@
 
 > See [Edge Labels & Live Metrics](/en/examples/edge-labels) for inline editing and label-first picking.
 
-## Native Implementation (`@kaiyangjs/canvas`)
+## Live Demo
 
-Use `createTopoCanvas` directly without Vue (easily reused in React `useEffect`, Svelte, or plain DOM):
+Switch tabs below to compare the **Native (`@kaiyangjs/canvas`)** and **Vue 3 (`@kaiyangjs/vue`)** implementations. The Canvas runtime works without Vue and can be reused in React `useEffect`, Svelte, or plain DOM.
 
-<demo vue="EdgeLabelStylingCanvasDemo.vue" title="edge-label-styling (Canvas Runtime)" description="Zero @kaiyangjs/vue: Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
+::: demo-tabs sync="framework"
+@tab Native (@kaiyangjs/canvas)
+<demo vue="EdgeLabelStylingCanvasDemo.vue" title="edge-label-styling (Canvas Runtime)" description="Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
 
-## Vue 3 Implementation (`@kaiyangjs/vue`)
-
+@tab Vue 3 (@kaiyangjs/vue)
 <demo
   vue="EdgeLabelStylingDemo.vue"
   title="Multi-Label Positioning, Offsets and Custom Styles"
   description="Explore 5 label styles including start/center/end multi-labels, auto-rotate, alert pills, and wireframes."
 />
+:::
 
 ## Configuration
 

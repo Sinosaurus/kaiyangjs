@@ -7,12 +7,14 @@
 - **分组与语义角标**：分组标题四向方位/竖排（`vertical-lr`）/自动换行、分组角标与 `childrenCount` / `markCount` / `statusIcons` / `statusColors` 状态图标集、包围盒自动绑定悬浮工具条（`group.bindByBounds`）。
 - **多线并发箭头回流**：多条连线同时运行 `'arrow-flow'` 动效，并支持 `'ping-pong'` / `'round-trip'` 往返回流。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="V3EditingAndAnimationCanvasDemo.vue" title="v3-editing-and-animation（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo vue="V3EditingAndAnimationDemo.vue" title="编辑增强、端口、分组排版与多线箭头回流" description="点击顶部按钮体验对齐、等距分布、旋转、端口切换、跨会话复制粘贴、平行边间距与多线并发箭头回流" />
+:::

@@ -2,19 +2,21 @@
 
 **Use Case**: Full topology workbenches combining a custom `#overlay` toolbar (undo/redo/zoom), a live minimap in the bottom-right corner, and a hit-aware `@contextmenu` menu.
 
-## Native Implementation (`@kaiyangjs/canvas`)
+## Live Demo
 
-Use `createTopoCanvas` directly without Vue (easily reused in React `useEffect`, Svelte, or plain DOM):
+Switch tabs below to compare the **Native (`@kaiyangjs/canvas`)** and **Vue 3 (`@kaiyangjs/vue`)** implementations. The Canvas runtime works without Vue and can be reused in React `useEffect`, Svelte, or plain DOM.
 
-<demo vue="ContextMenuAndOverlayCanvasDemo.vue" title="context-menu-and-overlay (Canvas Runtime)" description="Zero @kaiyangjs/vue: Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
+::: demo-tabs sync="framework"
+@tab Native (@kaiyangjs/canvas)
+<demo vue="ContextMenuAndOverlayCanvasDemo.vue" title="context-menu-and-overlay (Canvas Runtime)" description="Zero @kaiyangjs/vue dependency: mounted imperatively via createTopoCanvas." />
 
-## Vue 3 Implementation (`@kaiyangjs/vue`)
-
+@tab Vue 3 (@kaiyangjs/vue)
 <demo
   vue="ContextMenuOverlayDemo.vue"
   title="Context-Sensitive Menu + #overlay Toolbar + Minimap"
   description="Right-click nodes, edges, groups, or empty canvas for tailored menus; click the bottom-right minimap to jump the viewport."
 />
+:::
 
 ## Key Highlights
 

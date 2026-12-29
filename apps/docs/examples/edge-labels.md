@@ -2,19 +2,21 @@
 
 对标 AntV X6 **边 · 标签**，演示如何在连线上配置文本标签、利用标签拾取优先机制快速选中连线、行内编辑标签内容，以及一键批量刷新所有链路的实时吞吐与延迟指标标签。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="EdgeLabelsCanvasDemo.vue" title="edge-labels（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="EdgeLabelsDemo.vue"
   title="边标签编辑与实时指标刷新"
   description="点击画布上的连线或标签文本，可在上方输入框直接修改标签文案，或点击「模拟刷新延迟/吞吐」观察批量动态标签更新。"
 />
+:::
 
 ## 关键能力说明
 

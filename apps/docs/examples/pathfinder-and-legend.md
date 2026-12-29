@@ -2,15 +2,17 @@
 
 **适用场景**：当某台核心设备触发故障告警时，运维人员需要立刻查看它的 **1~2 跳影响面**、计算从边界路由到目标数据库的 **K 条备用可达路径**，并通过右侧动态图例一键过滤“只看告警设备”或“隐藏逻辑链路”。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="PathfinderAndLegendCanvasDemo.vue" title="pathfinder-and-legend（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo vue="PathfinderLegendDemo.vue" title="N 跳邻域、K 最短路与动态图例过滤" description="单击选中任意节点后点击“选中节点 2 跳邻域”，或点击右侧图例项开关、输入关键字实时置灰过滤。" />
+:::
 
 ## 核心知识点
 

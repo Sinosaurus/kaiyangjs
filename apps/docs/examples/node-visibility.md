@@ -2,15 +2,17 @@
 
 **适用场景**：运维排查、局部演示或分阶段展示时，按需隐藏/显示指定节点与分组（支持分组级联隐藏、自动裁剪隐藏选区、撤销/重做，以及与 Zone 分区投影、路径分析、动态图例、布局引擎全链路联动）。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="NodeVisibilityCanvasDemo.vue" title="node-visibility（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo vue="NodeVisibilityDemo.vue" title="节点与分组显隐全链路控制" description="使用左侧清单或顶部按钮隐藏/恢复节点与分组；隐藏节点自动从当前选区剔除，且支持一键全部显示。" />
+:::
 
 ## 核心知识点
 

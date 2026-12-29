@@ -2,15 +2,17 @@
 
 **适用场景**：在运维监控、安全态势或资产拓扑中，需要在节点四角叠加不同尺寸的告警计数、状态图片图标或聚合数量徽章（`×N`），并且能够将**点击角标**（如弹出告警列表）与**点击节点本体**（如选中节点）清晰区分开。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="NodeBadgesCanvasDemo.vue" title="node-badges（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo vue="NodeBadgesDemo.vue" title="多尺寸角标、图片角标、聚合徽章与点击事件区分" description="画布展示了 XS/SM/MD/LG/XL 及自定义数值半径的角标、SVG 图片角标和聚合数量徽章（×6）；分别点击节点本体与角标，观察上方事件监控栏的实时反馈。" />
+:::
 
 ## 核心知识点
 

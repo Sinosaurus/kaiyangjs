@@ -2,19 +2,21 @@
 
 **适用场景**：在经典网络拓扑、物联网设备图或云架构图中，常见「**节点本体为圆形/方形图标 + 无背景纯文字外置在正下方**」的结构。将模板 `size` 仅设置为图形本身尺寸（如 `68 × 68`），并通过 `y: '100%+9'` 将文字放在图形外侧下方，可以确保**选中框、连线端点、角标/徽章与置底大外框全部紧贴图形本身**，不会因文字区被拉宽或拉远。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="NodeIconLabelBelowCanvasDemo.vue" title="node-icon-label-below（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="NodeIconLabelBelowDemo.vue"
   title="图形主体与外置无背景文字分离的自定义节点"
   description="节点真实边界仅包裹上方圆形或圆角方形主体，无背景文字通过百分比偏移外置在正下方；点击任意节点即可看到选中框、进出连线箭头与角标全部紧贴图形边缘。"
 />
+:::
 
 ## 模板结构拆解
 

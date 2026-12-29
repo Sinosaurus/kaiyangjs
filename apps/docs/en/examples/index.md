@@ -1,6 +1,6 @@
 # Topology Examples Gallery
 
-Benchmarking against AntV X6's **5 categories and 16 subcategories** plus Kaiyang's enterprise extensions, this gallery offers **40 example pages**. Every page presents the **native framework-agnostic implementation (`@kaiyangjs/canvas`) first**, followed directly by the **Vue 3 implementation (`@kaiyangjs/vue`)** for side-by-side comparison and easy extension to React and other frameworks.
+Benchmarking against AntV X6's **5 categories and 16 subcategories** plus Kaiyang's enterprise extensions, this gallery offers **40 example pages**. Every page integrates the **Native framework-agnostic (`@kaiyangjs/canvas`)** and **Vue 3 (`@kaiyangjs/vue`)** implementations under **synced tabs** for instant comparison and easy extension to React and other frameworks.
 
 ## Showcase
 

@@ -2,19 +2,21 @@
 
 演示在动画连线上挂载**序号 Label**（支持圆形 `circle`、胶囊 `pill`、圆角矩形 `rounded` 三种形态及起点/居中/终点位置配置），以及在多步骤流转动画中开启 `showEdgeOrder: true` 自动编号；同时演示通过 `removeAnimatedEdges`、`clearAnimatedEdges` 批量去除或清空动画线，并监听 `@animations-removed` 事件。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="AnimationOrderBatchCanvasDemo.vue" title="animation-order-batch（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="AnimationOrderAndBatchDemo.vue"
   title="动画线序号 Label 与批量去除动画线"
   description="切换单边序号模式 / 流转自动编号模式，调整序号形状与沿线位置，并体验批量去除指定动画线与一键清空全部动画线。"
 />
+:::
 
 ## 核心用法
 

@@ -2,19 +2,21 @@
 
 对标 AntV X6 **节点 · 节点工具（Node Tools）**，演示如何在选中节点时动态展示贴合节点包围框的悬浮工具条，提供行内重命名、快速克隆、层级置顶（`setZOrder`）、删除以及 8 方向包围框拖拽缩放能力。
 
-## 原生无框架实现（`@kaiyangjs/canvas`）
+## 在线演示
 
-无需 Vue，直接通过 `createTopoCanvas` 挂载到任意 DOM 容器（后续也可直接复用进 React `useEffect`、Svelte 等框架）：
+切换下方标签页可对比 **原生无框架（`@kaiyangjs/canvas`）** 与 **Vue 3（`@kaiyangjs/vue`）** 两种实现。原生版本不依赖 Vue，可直接复用进 React `useEffect`、Svelte 等框架。
 
+::: demo-tabs sync="framework"
+@tab 原生无框架（@kaiyangjs/canvas）
 <demo vue="NodeToolsCanvasDemo.vue" title="node-tools（@kaiyangjs/canvas）" description="不依赖 @kaiyangjs/vue：通过 createTopoCanvas 命令式挂载。" />
 
-## Vue 3 实现（`@kaiyangjs/vue`）
-
+@tab Vue 3（@kaiyangjs/vue）
 <demo
   vue="NodeToolsDemo.vue"
   title="节点悬浮工具条与交互控制"
   description="点击任意节点激活上方悬浮工具条，体验行内改名、克隆节点、置顶层级与删除操作；拖动节点四周手柄可直接调整尺寸。"
 />
+:::
 
 ## 关键能力说明
 
