@@ -130,3 +130,29 @@ jobs:
             --provenance \
             --no-git-checks \
             $EXTRA_ARGS
+
+  github-release:
+    name: Create GitHub Release (non-blocking)
+    needs: publish
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    # Only the Release job gets contents: write; id-token: write stays scoped to publish.
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists; skipping."
+            exit 0
+          fi
+          args=(--verify-tag --title "$TAG" --generate-notes)
+          if [[ "${TAG#v}" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" "${args[@]}"

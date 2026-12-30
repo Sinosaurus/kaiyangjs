@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/collab-yjs",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "description": "Real-time CRDT collaboration adapter for Kaiyang built on Yjs with HLC conflict resolution, presence, and soft locks.",
   "keywords": [
     "collab",

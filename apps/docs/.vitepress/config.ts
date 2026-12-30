@@ -487,7 +487,7 @@ export default defineConfig<ThemeConfig>({
     logo: '/logo.svg',
     fullWidth: true,
     siteTitle: 'Kaiyang',
-    navTags: [{ text: 'v1.0.0-beta.2', tone: 'brand', title: 'Kaiyang v1.0.0-beta.2' }],
+    navTags: [{ text: 'v1.0.0-beta.3', tone: 'brand', title: 'Kaiyang v1.0.0-beta.3' }],
     search: {
       provider: 'local',
     },

@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/scene",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "description": "Zero-framework topology geometry & scene graph engine: hybrid BVH hit testing, 4 edge routing modes, snaplines, and semantic LOD.",
   "keywords": [
     "bvh",

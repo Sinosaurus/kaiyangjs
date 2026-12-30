@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/plugin-ai-layout",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "description": "Intranet-safe AI layout plugin for Kaiyang with bidirectional data anonymization and deterministic AiLayoutPlan translation.",
   "keywords": [
     "ai-layout",

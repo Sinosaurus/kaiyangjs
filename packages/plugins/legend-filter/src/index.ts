@@ -660,7 +660,7 @@ export interface LegendFilterPluginApi {
 export function createLegendFilterPlugin(): TopoPluginDefinition<void, LegendFilterPluginApi> {
   return {
     name: '@kaiyangjs/plugin-legend-filter',
-    version: '1.0.0-beta.2',
+    version: '1.0.0-beta.3',
     setup(ctx) {
       ctx.commands.register<BuildDynamicLegendOptions | undefined, DynamicLegendItem[]>({
         id: 'legend.build',

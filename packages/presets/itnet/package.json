@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/preset-itnet",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "description": "Official IT network & operations domain pack for Kaiyang with device card templates, vector icons, security domain zones, and i18n.",
   "keywords": [
     "itnet",

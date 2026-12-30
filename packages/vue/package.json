@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/vue",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "description": "Vue 3 enterprise topology view component (<TopoView>) with WebGL2/Canvas2D dual backend, full interactive gestures, and composables.",
   "keywords": [
     "canvas2d",

@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/adapter-x6",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "description": "Standalone AntV X6 protocol & Graph API adapter for Kaiyang, including generic TopoProtocolAdapter contract for third-party graph protocols.",
   "keywords": [
     "adapter",
