@@ -170,12 +170,24 @@ export interface EdgeRecord {
 export type NodePatch = Partial<Omit<NodeRecord, 'id'>>;
 export type EdgePatch = Partial<Omit<EdgeRecord, 'id'>>;
 
-/** 批量数据补丁：业务系统数据刷新的标准入口 */
+/** 批量数据补丁：业务系统数据刷新与增量追加节点/连线/分组的标准原子入口 */
 export interface GraphPatch {
   upsertNodes?: NodeRecord[];
   removeNodes?: ElementId[];
   upsertEdges?: EdgeRecord[];
   removeEdges?: ElementId[];
+  /** 增量新增或更新分组（在 upsertNodes 前执行，新节点可直接归属新分组） */
+  upsertGroups?: GroupRecord[];
+  /** 待移除的分组 ID 列表 */
+  removeGroups?: ElementId[];
+  /** 移除分组时是否保留子节点与子分组并提升至父级（默认 true） */
+  keepGroupChildren?: boolean;
+  /** 可选：仅写入指定节点的坐标，其余已有节点坐标保持 0 位移 */
+  positions?: { [nodeId: string]: Vec2 };
+  /** 可选：仅写入指定分组的框体偏移/手动尺寸（空分组或自定义框体） */
+  groupFrames?: { [groupId: string]: GroupFrameState | null };
+  /** 坐标/分组框写入的目标视图（缺省使用 activeView） */
+  view?: ViewKey;
   /** upsert 已存在元素时 attrs 的合并方式 */
   attrsMerge: 'replace' | 'shallow-merge' | 'deep-merge';
   /** 删除节点时其关联边的处理 */
@@ -1594,7 +1606,9 @@ export type TopoErrorCode =
   | 'E_PLUGIN';
 
 export interface ViewportState {
+  /** 视口左上角对应的世界坐标 X（-tx / zoom，单位 wu） */
   x: number;
+  /** 视口左上角对应的世界坐标 Y（-ty / zoom，单位 wu） */
   y: number;
   zoom: number;
   lodLevel: 0 | 1 | 2 | 3;

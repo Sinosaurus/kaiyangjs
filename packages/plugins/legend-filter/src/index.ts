@@ -67,7 +67,27 @@ export function assertSafeRegex(pattern: string, flags = ''): RegExp {
       continue;
     }
     if (ch === '(') {
-      groupStack.push({ hasInnerQuantifier: false, branches: [], curStart: i + 1, hasAlt: false });
+      let curStart = i + 1;
+      if (pattern[i + 1] === '?') {
+        const next2 = pattern[i + 2];
+        if (next2 === ':' || next2 === '=' || next2 === '!') {
+          i += 2;
+          curStart = i + 1;
+        } else if (next2 === '<') {
+          const next3 = pattern[i + 3];
+          if (next3 === '=' || next3 === '!') {
+            i += 3;
+            curStart = i + 1;
+          } else {
+            const closeIdx = pattern.indexOf('>', i + 3);
+            if (closeIdx > i + 3) {
+              i = closeIdx;
+              curStart = i + 1;
+            }
+          }
+        }
+      }
+      groupStack.push({ hasInnerQuantifier: false, branches: [], curStart, hasAlt: false });
     } else if (ch === '|' && groupStack.length > 0) {
       const top = groupStack[groupStack.length - 1]!;
       top.hasAlt = true;
@@ -84,15 +104,35 @@ export function assertSafeRegex(pattern: string, flags = ''): RegExp {
         if (frame.hasAlt) {
           frame.branches.push(pattern.slice(frame.curStart, i));
           let ambiguousAlt = false;
+          const hasUnescapedDot = (branch: string): boolean => {
+            let inCls = false;
+            for (let k = 0; k < branch.length; k++) {
+              const c = branch[k];
+              if (c === '\\') {
+                k++;
+                continue;
+              }
+              if (c === '[') {
+                inCls = true;
+                continue;
+              }
+              if (c === ']') {
+                inCls = false;
+                continue;
+              }
+              if (!inCls && c === '.') return true;
+            }
+            return false;
+          };
           for (let a = 0; a < frame.branches.length && !ambiguousAlt; a++) {
             const ba = frame.branches[a]!;
-            if (ba.length === 0) {
+            if (ba.length === 0 || hasUnescapedDot(ba)) {
               ambiguousAlt = true;
               break;
             }
             for (let b = a + 1; b < frame.branches.length; b++) {
               const bb = frame.branches[b]!;
-              if (ba === bb || ba.startsWith(bb) || bb.startsWith(ba)) {
+              if (bb.length === 0 || ba === bb || ba.startsWith(bb) || bb.startsWith(ba)) {
                 ambiguousAlt = true;
                 break;
               }
@@ -106,7 +146,19 @@ export function assertSafeRegex(pattern: string, flags = ''): RegExp {
       if (frame?.hasInnerQuantifier && groupStack.length > 0) {
         groupStack[groupStack.length - 1]!.hasInnerQuantifier = true;
       }
-    } else if ((ch === '+' || ch === '*' || ch === '{') && groupStack.length > 0) {
+    } else if (
+      groupStack.length > 0 &&
+      (ch === '+' ||
+        ch === '*' ||
+        ch === '{' ||
+        (ch === '?' &&
+          i > 0 &&
+          pattern[i - 1] !== '(' &&
+          pattern[i - 1] !== '+' &&
+          pattern[i - 1] !== '*' &&
+          pattern[i - 1] !== '?' &&
+          pattern[i - 1] !== '}'))
+    ) {
       groupStack[groupStack.length - 1]!.hasInnerQuantifier = true;
     }
   }
@@ -171,13 +223,17 @@ export function compileNodeFilterClauses(clauses: readonly FilterClause[]): {
     } else if (op === 'gt') {
       const threshold = Number(value);
       syncPreds.push((n) => {
-        const num = Number(readTarget(n));
+        const raw = readTarget(n);
+        if (typeof raw !== 'number' && !(typeof raw === 'string' && raw.trim().length > 0)) return false;
+        const num = Number(raw);
         return Number.isFinite(num) && num > threshold;
       });
     } else if (op === 'lt') {
       const threshold = Number(value);
       syncPreds.push((n) => {
-        const num = Number(readTarget(n));
+        const raw = readTarget(n);
+        if (typeof raw !== 'number' && !(typeof raw === 'string' && raw.trim().length > 0)) return false;
+        const num = Number(raw);
         return Number.isFinite(num) && num < threshold;
       });
     } else if (op === 'in') {
@@ -418,6 +474,25 @@ export function evaluateTopologyFilter(doc: TopoDocument, criteria: TopologyFilt
   const keepNeighbors = Math.max(0, Math.min(3, Math.floor(criteria.keepNeighbors ?? 0)));
   const edgePolicy = criteria.edgePolicy ?? 'hide-if-any-end-hidden';
   const compiled = criteria.clauses?.length ? compileNodeFilterClauses(criteria.clauses) : null;
+  const compiledRegexPreds: CompiledNodePredicate[] = [];
+  if (compiled && compiled.regexClauses.length > 0) {
+    for (const clause of compiled.regexClauses) {
+      const re = assertSafeRegex(String(clause.value), clause.flags ?? '');
+      const { path } = clause;
+      compiledRegexPreds.push((n) => {
+        const raw =
+          path === 'id'
+            ? n.id
+            : path === 'label'
+              ? (n.label ?? '')
+              : path === 'type'
+                ? n.type
+                : (readAttrString(n.attrs, path) ?? '');
+        re.lastIndex = 0;
+        return re.test(raw);
+      });
+    }
+  }
 
   const knownNodePaths: string[] = [];
   for (const enc of doc.styles.encodings) {
@@ -468,6 +543,14 @@ export function evaluateTopologyFilter(doc: TopoDocument, criteria: TopologyFilt
     }
     if (pass && compiled && !compiled.syncPredicate(n)) {
       pass = false;
+    }
+    if (pass && compiledRegexPreds.length > 0) {
+      for (let i = 0; i < compiledRegexPreds.length; i++) {
+        if (!compiledRegexPreds[i]!(n)) {
+          pass = false;
+          break;
+        }
+      }
     }
     if (pass && kw.length > 0) {
       const matchId = n.id.toLowerCase().includes(kw);

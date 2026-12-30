@@ -65,13 +65,17 @@ const STROKE_SWATCHES = [
 ];
 
 const GROUP_THEME_SWATCHES = [
-  { label: '天蓝', fill: 'rgba(56, 189, 248, 0.12)', stroke: '#38bdf8' },
-  { label: '翡翠', fill: 'rgba(52, 211, 153, 0.12)', stroke: '#34d399' },
-  { label: '琥珀', fill: 'rgba(251, 191, 36, 0.13)', stroke: '#fbbf24' },
-  { label: '玫瑰', fill: 'rgba(244, 63, 94, 0.12)', stroke: '#f43f5e' },
-  { label: '紫罗兰', fill: 'rgba(167, 139, 250, 0.13)', stroke: '#a78bfa' },
-  { label: '中性灰', fill: 'rgba(148, 163, 184, 0.10)', stroke: '#64748b' },
+  { label: '海湾蓝', header: '#0284c7', body: 'rgba(14, 165, 233, 0.08)', stroke: '#0284c7', text: '#ffffff' },
+  { label: '翡翠绿', header: '#059669', body: 'rgba(16, 185, 129, 0.08)', stroke: '#059669', text: '#ffffff' },
+  { label: '琥珀金', header: '#d97706', body: 'rgba(245, 158, 11, 0.09)', stroke: '#d97706', text: '#ffffff' },
+  { label: '绯红警', header: '#dc2626', body: 'rgba(239, 68, 68, 0.08)', stroke: '#dc2626', text: '#ffffff' },
+  { label: '靛青紫', header: '#6d28d9', body: 'rgba(139, 92, 246, 0.08)', stroke: '#6d28d9', text: '#ffffff' },
+  { label: '石板灰', header: '#334155', body: 'rgba(148, 163, 184, 0.10)', stroke: '#475569', text: '#ffffff' },
 ];
+
+function normalizePickerHex(raw: string | undefined, fallback: string): string {
+  return raw && /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : fallback;
+}
 
 const enabledPluginItems = computed(() => (props.state.pluginItems ?? []).filter((item) => !item.disabled));
 
@@ -202,7 +206,7 @@ onBeforeUnmount(() => {
 
           <div class="ctx-divider"></div>
 
-          <button type="button" class="ctx-item" @click="trigger('node.rename')">
+          <button v-if="state.selectedNodeCount <= 1" type="button" class="ctx-item" @click="trigger('node.rename')">
             <span class="ctx-item-main"><UiIcon name="edit" /><span>{{ t('ctx.renameNode') }}</span></span>
           </button>
           <button type="button" class="ctx-item" @click="trigger('node.togglePin')">
@@ -213,7 +217,13 @@ onBeforeUnmount(() => {
             >
           </button>
           <button type="button" class="ctx-item" @click="trigger('node.duplicate')">
-            <span class="ctx-item-main"><UiIcon name="copy" /><span>{{ t('ctx.duplicateNode') }}</span></span>
+            <span class="ctx-item-main"
+              ><UiIcon name="copy" /><span>{{
+                state.selectedNodeCount > 1
+                  ? t('ctx.duplicateNodes', { n: state.selectedNodeCount })
+                  : t('ctx.duplicateNode')
+              }}</span></span
+            >
           </button>
         </template>
 
@@ -350,7 +360,14 @@ onBeforeUnmount(() => {
             >
           </button>
           <button type="button" class="ctx-item danger" @click="trigger('node.delete')">
-            <span class="ctx-item-main"><UiIcon name="trash" /><span>{{ t('ctx.deleteNode') }}</span></span>
+            <span class="ctx-item-main"
+              ><UiIcon name="trash" /><span>{{
+                state.selectedNodeCount > 1 ? t('ctx.deleteNodes', { n: state.selectedNodeCount }) : t('ctx.deleteNode')
+              }}</span></span
+            >
+          </button>
+          <button v-if="state.isBatchFromCanvas" type="button" class="ctx-item" @click="trigger('selection.clear')">
+            <span class="ctx-item-main"><UiIcon name="reset" /><span>{{ t('ctx.clearSelection') }}</span></span>
           </button>
         </template>
       </template>
@@ -506,18 +523,49 @@ onBeforeUnmount(() => {
       <!-- 3. 分组右键菜单 -->
       <template v-else-if="state.kind === 'group'">
         <template v-if="!state.readonly">
-          <div class="ctx-section-label">{{ t('ctx.groupThemeSection') }}</div>
+          <div class="ctx-section-label">{{ t('ctx.dualTonePresets') }}</div>
           <div class="swatch-row">
-            <span class="swatch-tag">{{ t('ctx.palette') }}</span>
             <button
               v-for="sw in GROUP_THEME_SWATCHES"
               :key="sw.stroke"
               type="button"
-              class="swatch-dot"
+              class="dual-swatch-dot"
               :title="sw.label"
-              :style="{ background: sw.stroke }"
-              @click="trigger('group.theme', `${sw.fill}|${sw.stroke}`)"
-            ></button>
+              @click="trigger('group.theme', `${sw.header}|${sw.body}|${sw.stroke}|${sw.text}`)"
+            >
+              <span class="dual-swatch-head" :style="{ background: sw.header }"></span>
+              <span class="dual-swatch-body" :style="{ background: sw.body }"></span>
+            </button>
+          </div>
+          <div class="color-picker-row">
+            <label class="color-picker-cell">
+              <span>{{ t('ctx.groupHeaderBg') }}</span>
+              <input
+                type="color"
+                :value="normalizePickerHex(state.groupHeaderFill, '#0284c7')"
+                @change="
+                  emit('action', { action: 'group.headerFill', value: ($event.target as HTMLInputElement).value })
+                "
+              />
+            </label>
+            <label class="color-picker-cell">
+              <span>{{ t('ctx.groupBodyBg') }}</span>
+              <input
+                type="color"
+                :value="normalizePickerHex(state.groupBodyFill, '#eff6ff')"
+                @change="emit('action', { action: 'group.bodyFill', value: ($event.target as HTMLInputElement).value })"
+              />
+            </label>
+            <label class="color-picker-cell">
+              <span>{{ t('ctx.groupBorderColor') }}</span>
+              <input
+                type="color"
+                :value="normalizePickerHex(state.groupBorderColor, '#0284c7')"
+                @change="
+                  emit('action', { action: 'group.borderColor', value: ($event.target as HTMLInputElement).value })
+                "
+              />
+            </label>
           </div>
 
           <div class="ctx-divider"></div>
@@ -674,209 +722,4 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style scoped>
-.ctx-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-}
-.ctx-menu {
-  position: fixed;
-  width: 248px;
-  padding: 6px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.96);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
-  color: #e2e8f0;
-  font-size: 12px;
-  backdrop-filter: blur(10px);
-  user-select: none;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.ctx-menu.is-light {
-  background: rgba(255, 255, 255, 0.98);
-  border-color: rgba(148, 163, 184, 0.45);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
-  color: #0f172a;
-}
-.ctx-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 6px 6px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-  margin-bottom: 4px;
-}
-.ctx-badge {
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(56, 189, 248, 0.18);
-  color: #38bdf8;
-  font-size: 10.5px;
-  font-weight: 600;
-}
-.is-light .ctx-badge {
-  background: rgba(2, 132, 199, 0.12);
-  color: #0284c7;
-}
-.ctx-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-}
-.ctx-section-label {
-  padding: 4px 6px 2px;
-  font-size: 10.5px;
-  opacity: 0.65;
-  font-weight: 600;
-}
-.ctx-divider {
-  height: 1px;
-  margin: 5px 4px;
-  background: rgba(148, 163, 184, 0.2);
-}
-.ctx-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-}
-.ctx-item-main {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.ctx-item-main :deep(.ui-icon) {
-  opacity: 0.8;
-}
-.ctx-item:hover {
-  background: rgba(56, 189, 248, 0.18);
-}
-.ctx-item:hover .ctx-item-main :deep(.ui-icon) {
-  opacity: 1;
-}
-.is-light .ctx-item:hover {
-  background: rgba(2, 132, 199, 0.1);
-}
-.ctx-item.danger {
-  color: #f87171;
-}
-.is-light .ctx-item.danger {
-  color: #dc2626;
-}
-.ctx-kbd {
-  font-size: 10.5px;
-  opacity: 0.55;
-}
-.swatch-row,
-.pill-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 6px;
-}
-.pill-row.wrap {
-  flex-wrap: wrap;
-}
-.swatch-tag {
-  width: 28px;
-  flex-shrink: 0;
-  font-size: 10.5px;
-  opacity: 0.72;
-}
-.swatch-dot {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  padding: 0;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  cursor: pointer;
-  transition: transform 0.1s ease;
-}
-.is-light .swatch-dot {
-  border-color: rgba(15, 23, 42, 0.25);
-}
-.swatch-dot:hover {
-  transform: scale(1.18);
-}
-.mini-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 5px;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  background: rgba(30, 41, 59, 0.75);
-  color: inherit;
-  font-size: 11px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.is-light .mini-pill {
-  background: #f8fafc;
-}
-.mini-pill:hover {
-  border-color: #38bdf8;
-  color: #38bdf8;
-}
-.mini-pill.active {
-  border-color: #38bdf8;
-  background: rgba(56, 189, 248, 0.2);
-  color: #38bdf8;
-  font-weight: 600;
-}
-.mini-pill.flex-1 {
-  flex: 1;
-}
-.align-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  padding: 3px 6px;
-}
-.ctx-submenu-wrap {
-  position: relative;
-}
-.ctx-submenu {
-  display: none;
-  position: absolute;
-  left: 100%;
-  top: -4px;
-  margin-left: 4px;
-  min-width: 168px;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 5px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.98);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
-}
-.ctx-submenu.is-light {
-  background: #ffffff;
-  border-color: rgba(148, 163, 184, 0.45);
-}
-.ctx-submenu-wrap:hover .ctx-submenu {
-  display: block;
-}
-.sub-arrow {
-  opacity: 0.65;
-}
-</style>
+<style scoped src="./styles/context-menu.css"></style>

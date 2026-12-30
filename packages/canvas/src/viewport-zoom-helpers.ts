@@ -52,6 +52,21 @@ export function clampZoom(zoom: number, bounds: ResolvedZoomBounds): number {
   return Math.max(bounds.min, Math.min(bounds.max, zoom));
 }
 
+/** 将相机屏幕平移偏移量 (tx, ty, zoom) 转换为统一的世界空间视口左上角坐标 (-tx/zoom, -ty/zoom) */
+export function cameraToViewportXY(cam: { tx: number; ty: number; zoom: number }): { x: number; y: number } {
+  const safeZoom = Math.abs(cam.zoom) > 1e-6 ? cam.zoom : 1;
+  const x = -cam.tx / safeZoom;
+  const y = -cam.ty / safeZoom;
+  return { x: x === 0 ? 0 : x, y: y === 0 ? 0 : y };
+}
+
+/** 将统一的世界空间视口左上角坐标 (x, y, zoom) 还原为相机屏幕平移偏移量 (-x*zoom, -y*zoom) */
+export function viewportToCameraXY(vp: { x: number; y: number; zoom: number }): { tx: number; ty: number } {
+  const tx = -vp.x * vp.zoom;
+  const ty = -vp.y * vp.zoom;
+  return { tx: tx === 0 ? 0 : tx, ty: ty === 0 ? 0 : ty };
+}
+
 export interface StaticSceneCacheKeyInput {
   revision: number;
   activeView: string;

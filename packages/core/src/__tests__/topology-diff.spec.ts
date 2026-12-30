@@ -106,10 +106,11 @@ describe('TopologyDiff & createTopologyDiffPlugin (拓扑差异对比插件)', (
         drawnTags.push(text);
       },
     };
+    const vp = engine.viewport.getState();
     const frame = {
-      tx: engine.viewport.getState().x,
-      ty: engine.viewport.getState().y,
-      zoom: engine.viewport.getState().zoom,
+      tx: -vp.x * vp.zoom,
+      ty: -vp.y * vp.zoom,
+      zoom: vp.zoom,
       dpr: 1,
       width: 800,
       height: 600,

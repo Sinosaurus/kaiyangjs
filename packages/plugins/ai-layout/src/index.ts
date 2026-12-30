@@ -6,12 +6,13 @@ import {
   type AiLayoutPlan,
   type AiPlanValidation,
   type AiSelector,
+  type AttrValue,
   type Attrs,
   type ElementId,
   type TopoDocument,
   type TopoEngineInstance,
 } from '@kaiyangjs/core';
-import { runDocumentLayout } from '@kaiyangjs/layout';
+import { runDocumentLayout, runSubgraphLayout } from '@kaiyangjs/layout';
 
 export interface PrivateLlmSecurityPolicy {
   /** 默认必须为 false：严禁将内网拓扑数据发往公网商业大模型 API */
@@ -51,9 +52,16 @@ function isPrivateOrLoopbackHost(host: string): boolean {
   }
   // IPv4 RFC 1918 & Loopback
   if (isPrivateOrLoopbackIpv4(h)) return true;
-  // IPv4-mapped IPv6 (e.g. ::ffff:10.0.0.1)
+  // IPv4-mapped IPv6 (e.g. ::ffff:10.0.0.1 or canonical WHATWG hex ::ffff:a00:1)
   const v4Mapped = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i.exec(h);
   if (v4Mapped) return isPrivateOrLoopbackIpv4(v4Mapped[1]!);
+  const v4MappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(h);
+  if (v4MappedHex) {
+    const hi = Number.parseInt(v4MappedHex[1]!, 16);
+    const lo = Number.parseInt(v4MappedHex[2]!, 16);
+    const ip = `${(hi >>> 8) & 0xff}.${hi & 0xff}.${(lo >>> 8) & 0xff}.${lo & 0xff}`;
+    return isPrivateOrLoopbackIpv4(ip);
+  }
   // IPv6 Unique Local (fc00::/7) - only match actual IPv6 literals containing ':'
   if (h.includes(':') && /^f[cd][0-9a-f]{0,2}:/i.test(h)) return true;
   return false;
@@ -67,12 +75,52 @@ export function validatePrivateLlmEndpoint(
   policy?: PrivateLlmSecurityPolicy
 ): { ok: true; host: string; protocol: string } {
   const trimmed = endpointUrl.trim();
-  const match = /^(https?):\/\/(\[[^\]]+\]|[^/:?#]+)(?::\d+)?(?:[/?#]|$)/i.exec(trimmed);
-  if (!match) {
+  const authorityMatch = /^https?:\/\/([^/?#]*)/i.exec(trimmed);
+  if (!authorityMatch) {
     throw new Error(`E_SECURITY_INVALID_ENDPOINT: Invalid HTTP(S) endpoint URL "${endpointUrl}"`);
   }
-  const protocol = match[1]!.toLowerCase() + ':';
-  const host = match[2]!.toLowerCase();
+  const rawAuthority = authorityMatch[1] ?? '';
+  if (rawAuthority.includes('\\') || rawAuthority.includes('@')) {
+    throw new Error(`E_SECURITY_INVALID_ENDPOINT: Ambiguous authority component in endpoint URL "${endpointUrl}"`);
+  }
+
+  const URLCtor = (
+    globalThis as unknown as {
+      URL?: new (input: string) => {
+        protocol: string;
+        hostname: string;
+        username: string;
+        password: string;
+      };
+    }
+  ).URL;
+  let parsed: { protocol: string; hostname: string; username: string; password: string };
+  if (typeof URLCtor === 'function') {
+    try {
+      parsed = new URLCtor(trimmed);
+    } catch {
+      throw new Error(`E_SECURITY_INVALID_ENDPOINT: Invalid HTTP(S) endpoint URL "${endpointUrl}"`);
+    }
+  } else {
+    const m = /^(https?):\/\/(\[[^\]]+\]|[^/:?#\\@]+)(?::\d+)?(?:[/?#]|$)/i.exec(trimmed);
+    if (!m) {
+      throw new Error(`E_SECURITY_INVALID_ENDPOINT: Invalid HTTP(S) endpoint URL "${endpointUrl}"`);
+    }
+    parsed = { protocol: `${m[1]!.toLowerCase()}:`, hostname: m[2]!, username: '', password: '' };
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`E_SECURITY_INVALID_ENDPOINT: Unsupported protocol "${parsed.protocol}" in "${endpointUrl}"`);
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error(`E_SECURITY_INVALID_ENDPOINT: Credentials in URL authority are not allowed "${endpointUrl}"`);
+  }
+
+  const protocol = parsed.protocol;
+  const host = parsed.hostname.toLowerCase();
+  if (!host) {
+    throw new Error(`E_SECURITY_INVALID_ENDPOINT: Missing host in endpoint URL "${endpointUrl}"`);
+  }
 
   const allowExternal = policy?.allowExternalLlm ?? false;
   const whitelist = new Set((policy?.allowedHosts ?? []).map((h) => h.toLowerCase()));
@@ -83,8 +131,13 @@ export function validatePrivateLlmEndpoint(
       `E_SECURITY_EXTERNAL_LLM_BLOCKED: Refusing to send topology context to external host "${host}" (allowExternalLlm=false)`
     );
   }
-  if (protocol === 'http:' && !(policy?.allowInsecureHttpOnIntranet ?? true)) {
-    throw new Error(`E_SECURITY_INSECURE_TRANSPORT: Plain HTTP disabled for "${host}"`);
+  if (protocol === 'http:') {
+    if (!isIntranet) {
+      throw new Error(`E_SECURITY_INSECURE_TRANSPORT: Plain HTTP is forbidden for external host "${host}"`);
+    }
+    if (!(policy?.allowInsecureHttpOnIntranet ?? true)) {
+      throw new Error(`E_SECURITY_INSECURE_TRANSPORT: Plain HTTP disabled for "${host}"`);
+    }
   }
 
   return { ok: true, host, protocol };
@@ -93,16 +146,22 @@ export function validatePrivateLlmEndpoint(
 const SENSITIVE_ATTR_KEY_RE =
   /(password|passwd|secret|token|apikey|api_key|private_key|privatekey|community|credential)/i;
 
+function scrubSensitiveValue(v: AttrValue): AttrValue {
+  if (Array.isArray(v)) {
+    return v.map((item) => scrubSensitiveValue(item));
+  }
+  if (v !== null && typeof v === 'object') {
+    return scrubSensitiveAttrs(v as Attrs);
+  }
+  return v;
+}
+
 function scrubSensitiveAttrs(attrs: Attrs, allowedKeys?: ReadonlySet<string>): Attrs {
   const out: Attrs = {};
   for (const [k, v] of Object.entries(attrs)) {
     if (SENSITIVE_ATTR_KEY_RE.test(k)) continue;
     if (allowedKeys && !allowedKeys.has(k)) continue;
-    if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
-      out[k] = scrubSensitiveAttrs(v as Attrs);
-    } else {
-      out[k] = v;
-    }
+    out[k] = scrubSensitiveValue(v);
   }
   return out;
 }
@@ -147,6 +206,9 @@ export function createTopologyAnonymizer(
     }
     if (sel.kind === 'group') {
       return { kind: 'group', groupId: unmapId(sel.groupId), deep: sel.deep };
+    }
+    if (sel.kind === 'neighbors') {
+      return { ...sel, of: unmapSelector(sel.of) };
     }
     return sel;
   };
@@ -198,6 +260,12 @@ export function createTopologyAnonymizer(
               ...act,
               selector: unmapSelector(act.selector),
               ...(act.reference ? { reference: unmapSelector(act.reference) } : {}),
+            };
+          case 'createGroup':
+            return {
+              ...act,
+              members: unmapSelector(act.members),
+              ...(act.parentId ? { parentId: unmapId(act.parentId) } : {}),
             };
           default:
             return act;
@@ -254,9 +322,46 @@ function resolveSelectorNodes(doc: TopoDocument, sel: AiSelector): ElementId[] {
       : doc.zoneDimensions[0];
     if (!activeDim) return [];
     const proj = computeZoneProjection(doc, activeDim);
-    return Array.from(proj.zones.get(sel.zoneKey)?.nodeIds ?? []);
+    return Array.from(proj.zones.get(sel.zoneKey)?.nodeIds ?? []).filter((id) => nodeMap.has(id));
   }
-  return visibleNodes.map((n) => n.id);
+  if (sel.kind === 'neighbors') {
+    const seeds = resolveSelectorNodes(doc, sel.of);
+    if (seeds.length === 0) return [];
+    const hops = Math.max(0, Math.min(3, Math.floor(sel.hops ?? 1)));
+    const adj = new Map<ElementId, ElementId[]>();
+    for (const e of doc.graph.edges) {
+      if (!nodeMap.has(e.source) || !nodeMap.has(e.target)) continue;
+      let lu = adj.get(e.source);
+      if (!lu) {
+        lu = [];
+        adj.set(e.source, lu);
+      }
+      lu.push(e.target);
+      let lv = adj.get(e.target);
+      if (!lv) {
+        lv = [];
+        adj.set(e.target, lv);
+      }
+      lv.push(e.source);
+    }
+    const visited = new Set<ElementId>(seeds);
+    let frontier = seeds;
+    for (let h = 0; h < hops && frontier.length > 0; h++) {
+      const next: ElementId[] = [];
+      for (const u of frontier) {
+        for (const v of adj.get(u) ?? []) {
+          if (!visited.has(v)) {
+            visited.add(v);
+            next.push(v);
+          }
+        }
+      }
+      frontier = next;
+    }
+    return Array.from(visited);
+  }
+  // 禁止对未实现的 selector（如 filter）静默 fallthrough 为全图选择
+  return [];
 }
 
 /**
@@ -266,8 +371,27 @@ export function validateAiLayoutPlan(doc: TopoDocument, plan: AiLayoutPlan): AiP
   const errors: AiPlanValidation['errors'] = [];
   const warnings: AiPlanValidation['warnings'] = [];
 
+  if (!plan || typeof plan !== 'object') {
+    return {
+      ok: false,
+      errors: [{ code: 'V-AI-SCHEMA', path: '', message: 'Plan must be a JSON object' }],
+      warnings: [],
+      affectedNodeCount: 0,
+      requiresConfirmation: false,
+    };
+  }
+
   if (plan.dslVersion !== '1.0') {
     errors.push({ code: 'V-AI-SCHEMA', path: 'dslVersion', message: `Unsupported dslVersion "${plan.dslVersion}"` });
+  }
+  if (!Array.isArray(plan.actions)) {
+    return {
+      ok: false,
+      errors: [{ code: 'V-AI-SCHEMA', path: 'actions', message: 'actions must be an array' }],
+      warnings: [],
+      affectedNodeCount: 0,
+      requiresConfirmation: false,
+    };
   }
   if (plan.actions.length > AI_DSL_LIMITS.maxActions) {
     errors.push({
@@ -276,22 +400,61 @@ export function validateAiLayoutPlan(doc: TopoDocument, plan: AiLayoutPlan): AiP
       message: `actions length (${plan.actions.length}) exceeds maxActions (${AI_DSL_LIMITS.maxActions})`,
     });
   }
-  if (plan.anchors) {
-    if (plan.anchors.grid.cols > AI_DSL_LIMITS.maxAnchorGrid || plan.anchors.grid.rows > AI_DSL_LIMITS.maxAnchorGrid) {
-      errors.push({
-        code: 'V-AI-LIMIT',
-        path: 'anchors.grid',
-        message: `anchor grid exceeds ${AI_DSL_LIMITS.maxAnchorGrid}x${AI_DSL_LIMITS.maxAnchorGrid}`,
-      });
-    }
-  }
 
   const nodeIds = new Set(doc.graph.nodes.map((n) => n.id));
   const groupIds = new Set(doc.groups.map((g) => g.id));
   const dimIds = new Set(doc.zoneDimensions.map((d) => d.id));
+  let workingDoc: TopoDocument = doc;
   const view = doc.views[doc.activeView];
   const explicitlyUnpinned = new Set<ElementId>();
   const affectedSet = new Set<ElementId>();
+
+  const validateSelector = (sel: AiSelector, path: string): ElementId[] => {
+    if (!sel || typeof sel !== 'object') {
+      errors.push({ code: 'V-AI-SCHEMA', path, message: 'Selector must be an object' });
+      return [];
+    }
+    if (sel.kind === 'ids') {
+      if (!Array.isArray(sel.ids) || sel.ids.length === 0) {
+        errors.push({ code: 'V-AI-SCHEMA', path: `${path}.ids`, message: 'selector.ids must be a non-empty array' });
+        return [];
+      }
+      if (sel.ids.length > AI_DSL_LIMITS.maxIdsPerSelector) {
+        errors.push({ code: 'V-AI-LIMIT', path: `${path}.ids`, message: 'Too many explicit IDs in selector' });
+      }
+      for (const id of sel.ids) {
+        if (!nodeIds.has(id)) {
+          errors.push({ code: 'V-AI-REF', path: `${path}.ids`, message: `Unknown node "${id}"` });
+        }
+      }
+    } else if (sel.kind === 'group') {
+      if (!groupIds.has(sel.groupId)) {
+        errors.push({ code: 'V-AI-REF', path: `${path}.groupId`, message: `Unknown group "${sel.groupId}"` });
+      }
+    } else if (sel.kind === 'zone') {
+      if (!sel.zoneKey || typeof sel.zoneKey !== 'string') {
+        errors.push({ code: 'V-AI-SCHEMA', path: `${path}.zoneKey`, message: 'selector.zoneKey must be non-empty' });
+      }
+    } else if (sel.kind === 'neighbors') {
+      validateSelector(sel.of, `${path}.of`);
+    } else {
+      errors.push({
+        code: 'V-AI-SCHEMA',
+        path,
+        message: `Unsupported selector kind "${String((sel as { kind?: unknown }).kind)}"`,
+      });
+      return [];
+    }
+    return resolveSelectorNodes(workingDoc, sel);
+  };
+
+  if (plan.scope?.kind === 'groups') {
+    for (const gid of plan.scope.groupIds) {
+      if (!groupIds.has(gid)) {
+        errors.push({ code: 'V-AI-REF', path: 'scope.groupIds', message: `Unknown scope group "${gid}"` });
+      }
+    }
+  }
 
   plan.actions.forEach((act, idx) => {
     const p = `actions[${idx}]`;
@@ -302,19 +465,39 @@ export function validateAiLayoutPlan(doc: TopoDocument, plan: AiLayoutPlan): AiP
           path: `${p}.dimensionId`,
           message: `Unknown zone dimension "${act.dimensionId}"`,
         });
+      } else {
+        workingDoc = {
+          ...workingDoc,
+          activeView: act.dimensionId === null ? '__none__' : `zone:${act.dimensionId}`,
+        };
       }
       doc.graph.nodes.forEach((n) => affectedSet.add(n.id));
       return;
     }
     if (act.op === 'setLayout') {
-      if (act.target.kind === 'group' && !groupIds.has(act.target.groupId)) {
-        errors.push({
-          code: 'V-AI-REF',
-          path: `${p}.target.groupId`,
-          message: `Unknown group "${act.target.groupId}"`,
-        });
+      if (act.target.kind === 'group') {
+        if (!groupIds.has(act.target.groupId)) {
+          errors.push({
+            code: 'V-AI-REF',
+            path: `${p}.target.groupId`,
+            message: `Unknown group "${act.target.groupId}"`,
+          });
+        } else {
+          for (const id of resolveSelectorNodes(workingDoc, {
+            kind: 'group',
+            groupId: act.target.groupId,
+            deep: true,
+          })) {
+            affectedSet.add(id);
+          }
+        }
+      } else if (act.target.kind === 'zone') {
+        for (const id of resolveSelectorNodes(workingDoc, { kind: 'zone', zoneKey: act.target.zoneKey })) {
+          affectedSet.add(id);
+        }
+      } else {
+        doc.graph.nodes.forEach((n) => affectedSet.add(n.id));
       }
-      doc.graph.nodes.forEach((n) => affectedSet.add(n.id));
       return;
     }
     if (act.op === 'optimize') {
@@ -328,20 +511,7 @@ export function validateAiLayoutPlan(doc: TopoDocument, plan: AiLayoutPlan): AiP
     }
 
     const sel = act.op === 'createGroup' ? act.members : act.selector;
-    if (sel.kind === 'ids') {
-      if (sel.ids.length > AI_DSL_LIMITS.maxIdsPerSelector) {
-        errors.push({ code: 'V-AI-LIMIT', path: `${p}.selector.ids`, message: 'Too many explicit IDs in selector' });
-      }
-      for (const id of sel.ids) {
-        if (!nodeIds.has(id)) {
-          errors.push({ code: 'V-AI-REF', path: `${p}.selector.ids`, message: `Unknown node "${id}"` });
-        }
-      }
-    } else if (sel.kind === 'group' && !groupIds.has(sel.groupId)) {
-      errors.push({ code: 'V-AI-REF', path: `${p}.selector.groupId`, message: `Unknown group "${sel.groupId}"` });
-    }
-
-    const matched = resolveSelectorNodes(doc, sel);
+    const matched = validateSelector(sel, `${p}.selector`);
     if (matched.length === 0) {
       errors.push({ code: 'V-AI-EMPTY', path: `${p}.selector`, message: 'Selector resolved to 0 nodes' });
       return;
@@ -363,6 +533,58 @@ export function validateAiLayoutPlan(doc: TopoDocument, plan: AiLayoutPlan): AiP
     }
   });
 
+  if (plan.anchors) {
+    const { cols, rows } = plan.anchors.grid;
+    if (
+      !Number.isInteger(cols) ||
+      !Number.isInteger(rows) ||
+      cols < 1 ||
+      rows < 1 ||
+      cols > AI_DSL_LIMITS.maxAnchorGrid ||
+      rows > AI_DSL_LIMITS.maxAnchorGrid
+    ) {
+      errors.push({
+        code: 'V-AI-LIMIT',
+        path: 'anchors.grid',
+        message: `anchor grid must be within 1..${AI_DSL_LIMITS.maxAnchorGrid}`,
+      });
+    }
+    if (!Array.isArray(plan.anchors.placements)) {
+      errors.push({ code: 'V-AI-SCHEMA', path: 'anchors.placements', message: 'placements must be an array' });
+    } else {
+      if (plan.anchors.placements.length > 64) {
+        errors.push({
+          code: 'V-AI-LIMIT',
+          path: 'anchors.placements',
+          message: `anchors.placements length (${plan.anchors.placements.length}) exceeds 64`,
+        });
+      }
+      plan.anchors.placements.forEach((pl, idx) => {
+        const pp = `anchors.placements[${idx}]`;
+        if (
+          !Array.isArray(pl?.cell) ||
+          pl.cell.length !== 2 ||
+          !Number.isInteger(pl.cell[0]) ||
+          !Number.isInteger(pl.cell[1]) ||
+          pl.cell[0] < 0 ||
+          pl.cell[1] < 0 ||
+          pl.cell[0] >= cols ||
+          pl.cell[1] >= rows
+        ) {
+          errors.push({
+            code: 'V-AI-LIMIT',
+            path: `${pp}.cell`,
+            message: `Anchor cell [${String(pl?.cell?.[0])}, ${String(pl?.cell?.[1])}] out of grid bounds ${cols}x${rows}`,
+          });
+        }
+        const matched = validateSelector(pl.selector, `${pp}.selector`);
+        for (const id of matched) {
+          affectedSet.add(id);
+        }
+      });
+    }
+  }
+
   return {
     ok: errors.length === 0,
     errors,
@@ -381,7 +603,7 @@ export interface AiExecutionAuditRecord {
 }
 
 /**
- * 阶段 3 §4.4.4：在本地确定性引擎中执行已校验通过的 AiLayoutPlan（所有动作聚合为可撤销操作并生成审计记录）
+ * 阶段 3 §4.4.4：在本地确定性引擎中执行已校验通过的 AiLayoutPlan（所有动作聚合为单个可撤销事务并生成审计记录）
  */
 export function executeAiLayoutPlan(
   engine: TopoEngineInstance,
@@ -393,18 +615,69 @@ export function executeAiLayoutPlan(
     return { validation, audit: null };
   }
 
-  for (const act of plan.actions) {
-    if (act.op === 'switchDimension') {
-      engine.execute('zone.switchDimension', { dimensionId: act.dimensionId }, { origin: 'ai' });
-    }
-  }
+  const prevView = engine.state.activeView;
+  let lastSwitchDim: string | null | undefined;
+  let dimSwitched = false;
 
   engine.transaction(
     `ai-layout:${plan.intent.summary ?? plan.intent.utterance.slice(0, 32)}`,
     (apply) => {
       const baseDoc = engine.getDocument();
-      const viewKey = baseDoc.activeView;
-      const baseView = baseDoc.views[viewKey];
+      let activeViewKey = baseDoc.activeView;
+      for (const act of plan.actions) {
+        if (act.op === 'switchDimension') {
+          const targetView = act.dimensionId === null ? '__none__' : `zone:${act.dimensionId}`;
+          if (!baseDoc.views[targetView]) {
+            const curView = baseDoc.views[activeViewKey];
+            const copiedPositions: Record<string, [number, number]> = {};
+            if (curView) {
+              for (const [nid, pos] of Object.entries(curView.positions)) {
+                copiedPositions[nid] = [pos[0] ?? 0, pos[1] ?? 0];
+              }
+            }
+            apply({
+              op: 'view.create',
+              value: {
+                viewKey: targetView,
+                positions: copiedPositions,
+                pinned: {},
+                layoutSpec: curView
+                  ? { ...curView.layoutSpec }
+                  : {
+                      root: { algorithm: 'grid' },
+                      incremental: {
+                        neighborhoodHops: 1,
+                        maxDisplacement: 120,
+                        stability: 0.85,
+                        fullRelayoutRatio: 0.3,
+                        compactOnRemove: false,
+                      },
+                    },
+                layoutSeed: curView?.layoutSeed ?? 42,
+                settings: curView
+                  ? { ...curView.settings }
+                  : {
+                      crossZoneGroup: 'fragment',
+                      zoneDropPolicy: 'clamp',
+                      autoPinOnDrag: true,
+                      snapToGrid: false,
+                      gridSize: 10,
+                      maxParallelEdges: 8,
+                    },
+              },
+            });
+          }
+          if (targetView !== activeViewKey) {
+            apply({ op: 'doc.activeView.set', value: targetView });
+            activeViewKey = targetView;
+            dimSwitched = true;
+            lastSwitchDim = act.dimensionId;
+          }
+        }
+      }
+
+      const viewKey = activeViewKey;
+      const baseView = engine.getDocument().views[viewKey] ?? baseDoc.views[baseDoc.activeView];
       const workingPositions: Record<ElementId, [number, number]> = { ...baseView?.positions };
       const workingPinned: Record<ElementId, NonNullable<typeof baseView>['pinned'][ElementId]> = {
         ...baseView?.pinned,
@@ -413,16 +686,18 @@ export function executeAiLayoutPlan(
         baseView
           ? {
               ...baseDoc,
+              activeView: viewKey,
               views: {
                 ...baseDoc.views,
                 [viewKey]: {
                   ...baseView,
+                  viewKey,
                   positions: workingPositions,
                   pinned: workingPinned,
                 },
               },
             }
-          : baseDoc;
+          : { ...baseDoc, activeView: viewKey };
 
       for (const act of plan.actions) {
         if (act.op === 'unpin') {
@@ -441,11 +716,30 @@ export function executeAiLayoutPlan(
             apply({ op: 'pin.set', view: viewKey, id, value: pinVal });
           }
         } else if (act.op === 'setLayout') {
-          const newPositions = runDocumentLayout(getWorkingDoc(), {
-            algorithm: act.layout.algorithm,
-            respectHardPins: true,
-            nodeZones: engine.zones.getProjection().nodeZone,
-          });
+          const wDoc = getWorkingDoc();
+          const newPositions =
+            act.target.kind === 'group'
+              ? runSubgraphLayout(
+                  wDoc,
+                  resolveSelectorNodes(wDoc, { kind: 'group', groupId: act.target.groupId, deep: true }),
+                  {
+                    algorithm: act.layout.algorithm,
+                    respectHardPins: true,
+                    ...act.layout.options,
+                  }
+                )
+              : act.target.kind === 'zone'
+                ? runSubgraphLayout(wDoc, resolveSelectorNodes(wDoc, { kind: 'zone', zoneKey: act.target.zoneKey }), {
+                    algorithm: act.layout.algorithm,
+                    respectHardPins: true,
+                    ...act.layout.options,
+                  })
+                : runDocumentLayout(wDoc, {
+                    algorithm: act.layout.algorithm,
+                    respectHardPins: true,
+                    nodeZones: engine.zones.getProjection().nodeZone,
+                    ...act.layout.options,
+                  });
           for (const [nid, pos] of Object.entries(newPositions)) {
             workingPositions[nid] = pos;
             apply({ op: 'position.set', view: viewKey, id: nid, value: pos });
@@ -504,6 +798,11 @@ export function executeAiLayoutPlan(
     },
     { origin: 'ai' }
   );
+
+  if (dimSwitched && lastSwitchDim !== undefined) {
+    const prevDim = prevView.startsWith('zone:') ? prevView.slice(5) : null;
+    engine.events.emit('zone:dimension-change', { from: prevDim, to: lastSwitchDim });
+  }
 
   return {
     validation,

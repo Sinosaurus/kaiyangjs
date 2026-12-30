@@ -28,6 +28,126 @@ export interface GroupTitleLayoutResult {
   charStep: number;
 }
 
+export interface GroupBoxStyleConfig {
+  bodyFill?: string;
+  headerFill?: string;
+  headerDivider?: string;
+  headerTextColor?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  borderDash?: number[];
+  borderStyle: 'solid' | 'dashed' | 'dotted';
+  borderRadius: number;
+}
+
+function readNonEmptyString(val: unknown): string | undefined {
+  return typeof val === 'string' && val.trim().length > 0 ? val.trim() : undefined;
+}
+
+function readPositiveNumber(val: unknown): number | undefined {
+  return typeof val === 'number' && Number.isFinite(val) && val >= 0 ? val : undefined;
+}
+
+/**
+ * 解析分组盒模型自定义样式（标题区背景色 / 主体剩余区背景色 / 分隔线 / 边框样式 / 圆角）。
+ * 同时兼容 attrs.style.*、attrs.headerFill/bodyFill 及 attrs.titleStyle.*。
+ */
+export function parseGroupBoxStyle(
+  attrs: Attrs | Record<string, unknown> | undefined,
+  fallback?: {
+    bodyFill?: string;
+    borderColor?: string;
+    borderWidth?: number;
+    borderRadius?: number;
+  }
+): GroupBoxStyleConfig {
+  const rawStyle =
+    attrs && typeof attrs.style === 'object' && attrs.style !== null && !Array.isArray(attrs.style)
+      ? (attrs.style as Record<string, unknown>)
+      : {};
+  const rawTitle =
+    attrs && typeof attrs.titleStyle === 'object' && attrs.titleStyle !== null && !Array.isArray(attrs.titleStyle)
+      ? (attrs.titleStyle as Record<string, unknown>)
+      : {};
+
+  const bodyFill =
+    readNonEmptyString(rawStyle.bodyFill) ??
+    readNonEmptyString(attrs?.bodyFill) ??
+    readNonEmptyString(rawStyle.background) ??
+    readNonEmptyString(rawStyle.backgroundColor) ??
+    readNonEmptyString(attrs?.background) ??
+    readNonEmptyString(rawStyle.fill) ??
+    fallback?.bodyFill;
+
+  const headerFill =
+    readNonEmptyString(rawStyle.headerFill) ??
+    readNonEmptyString(attrs?.headerFill) ??
+    readNonEmptyString(rawTitle.background) ??
+    readNonEmptyString(rawTitle.backgroundColor) ??
+    readNonEmptyString(rawTitle.fill);
+
+  const headerTextColor =
+    readNonEmptyString(rawTitle.color) ??
+    readNonEmptyString(rawStyle.headerColor) ??
+    readNonEmptyString(attrs?.headerColor);
+
+  const borderColor =
+    readNonEmptyString(rawStyle.stroke) ??
+    readNonEmptyString(rawStyle.borderColor) ??
+    readNonEmptyString(attrs?.borderColor) ??
+    fallback?.borderColor;
+
+  const borderWidth =
+    readPositiveNumber(rawStyle.strokeWidth) ??
+    readPositiveNumber(rawStyle.borderWidth) ??
+    readPositiveNumber(attrs?.borderWidth) ??
+    fallback?.borderWidth;
+
+  const borderRadius =
+    readPositiveNumber(rawStyle.borderRadius) ??
+    readPositiveNumber(rawStyle.cornerRadius) ??
+    readPositiveNumber(attrs?.borderRadius) ??
+    readPositiveNumber(attrs?.cornerRadius) ??
+    fallback?.borderRadius ??
+    6;
+
+  const rawBorderStyle = rawStyle.borderStyle ?? attrs?.borderStyle;
+  const rawDashed = rawStyle.dashed ?? attrs?.dashed;
+  let borderStyle: 'solid' | 'dashed' | 'dotted';
+  if (rawBorderStyle === 'solid' || rawBorderStyle === 'dashed' || rawBorderStyle === 'dotted') {
+    borderStyle = rawBorderStyle;
+  } else if (rawDashed === false) {
+    borderStyle = 'solid';
+  } else if (rawDashed === true) {
+    borderStyle = 'dashed';
+  } else {
+    // 若用户显式配置了双色标题背景，默认边框升级为更利落的实线（仍可显式覆盖为 dashed）
+    borderStyle = headerFill ? 'solid' : 'dashed';
+  }
+
+  const borderDash = borderStyle === 'dashed' ? [6, 4] : borderStyle === 'dotted' ? [2, 3] : undefined;
+
+  const rawDivider = rawStyle.headerDivider ?? attrs?.headerDivider ?? rawTitle.divider;
+  let headerDivider: string | undefined;
+  if (typeof rawDivider === 'string' && rawDivider.trim().length > 0) {
+    headerDivider = rawDivider.trim();
+  } else if (rawDivider === true || (rawDivider !== false && headerFill)) {
+    headerDivider = borderColor ?? 'rgba(148, 163, 184, 0.32)';
+  }
+
+  return {
+    bodyFill,
+    headerFill,
+    headerDivider,
+    headerTextColor,
+    borderColor,
+    borderWidth,
+    borderDash,
+    borderStyle,
+    borderRadius,
+  };
+}
+
 const VALID_POSITIONS = new Set<GroupTitlePosition>(['top', 'bottom', 'left', 'right']);
 const VALID_WRITING_MODES = new Set<GroupTitleWritingMode>(['horizontal-tb', 'vertical-lr']);
 

@@ -91,4 +91,56 @@ describe('90-degree orthogonal edge routing & multi-segment hit-testing', () => 
     expect(rLeft.handlePos.x).toBeCloseTo(leftVia.x, 4);
     expect(rLeft.handlePos.y).toBeCloseTo(leftVia.y, 4);
   });
+
+  it('keeps identical exit ports and path when feeding default handlePos back as viaPoint (zero jump)', () => {
+    // 水平主导 Z 型
+    const zSrc = { x: 100, y: 120 };
+    const zTgt = { x: 520, y: 260 };
+    const zAuto = routeOrthogonalEdge(zSrc, zTgt);
+    const zVia = routeOrthogonalEdge(zSrc, zTgt, { viaPoint: zAuto.handlePos });
+    assertAllSegmentsOrthogonal(zVia.points);
+    expect(zVia.trunkAxis).toBe(zAuto.trunkAxis);
+    expect(zVia.points[0]).toBeCloseTo(zAuto.points[0]!, 3);
+    expect(zVia.points[1]).toBeCloseTo(zAuto.points[1]!, 3);
+    expect(zVia.points[zVia.points.length - 2]).toBeCloseTo(zAuto.points[zAuto.points.length - 2]!, 3);
+    expect(zVia.points[zVia.points.length - 1]).toBeCloseTo(zAuto.points[zAuto.points.length - 1]!, 3);
+
+    // 垂直主导 N 型
+    const nSrc = { x: 200, y: 100 };
+    const nTgt = { x: 280, y: 420 };
+    const nAuto = routeOrthogonalEdge(nSrc, nTgt);
+    const nVia = routeOrthogonalEdge(nSrc, nTgt, { viaPoint: nAuto.handlePos });
+    assertAllSegmentsOrthogonal(nVia.points);
+    expect(nVia.trunkAxis).toBe(nAuto.trunkAxis);
+    expect(nVia.points[0]).toBeCloseTo(nAuto.points[0]!, 3);
+    expect(nVia.points[1]).toBeCloseTo(nAuto.points[1]!, 3);
+    expect(nVia.points[nVia.points.length - 2]).toBeCloseTo(nAuto.points[nAuto.points.length - 2]!, 3);
+    expect(nVia.points[nVia.points.length - 1]).toBeCloseTo(nAuto.points[nAuto.points.length - 1]!, 3);
+  });
+
+  it('avoids 180-degree backtrack spikes when viaPoint sits outside [min(sy,ty), max(sy,ty)] and snaps tiny axis drift', () => {
+    const src = { x: 100, y: 120 };
+    const tgt = { x: 520, y: 110 };
+    // vy=145 在垂直节点包络内但超出 [110, 120] 单调区间
+    const res = routeOrthogonalEdge(src, tgt, { viaPoint: { x: 310, y: 145 } });
+    assertAllSegmentsOrthogonal(res.points);
+    const nPts = Math.floor(res.points.length / 2);
+    for (let i = 1; i < nPts - 1; i++) {
+      const dx1 = res.points[i * 2]! - res.points[(i - 1) * 2]!;
+      const dy1 = res.points[i * 2 + 1]! - res.points[(i - 1) * 2 + 1]!;
+      const dx2 = res.points[(i + 1) * 2]! - res.points[i * 2]!;
+      const dy2 = res.points[(i + 1) * 2 + 1]! - res.points[i * 2 + 1]!;
+      // 相邻线段点积不能为负（禁止 180° 原路折返）
+      expect(dx1 * dx2 + dy1 * dy2).toBeGreaterThanOrEqual(-1e-3);
+    }
+
+    // 微小偏移 (< 0.5px) 自动吸附对齐为干净 L 型且保持严格正交，不产生微斜线段
+    const micro = routeOrthogonalEdge(src, tgt, { viaPoint: { x: 182.3, y: 120 } });
+    expect(micro.points.length).toBeGreaterThanOrEqual(4);
+    for (let i = 0; i + 3 < micro.points.length; i += 2) {
+      const dx = Math.abs(micro.points[i + 2]! - micro.points[i]!);
+      const dy = Math.abs(micro.points[i + 3]! - micro.points[i + 1]!);
+      expect(dx < 1e-3 || dy < 1e-3).toBe(true);
+    }
+  });
 });

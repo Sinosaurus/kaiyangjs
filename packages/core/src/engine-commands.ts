@@ -54,9 +54,16 @@ export function executeEngineCommand<K extends keyof CommandMap>(
   switch (type) {
     case 'graph.applyPatch': {
       const p = payload as CommandMap['graph.applyPatch']['payload'];
+      const addedGroupIds: ElementId[] = [];
+      const removedGroupIds: ElementId[] = [];
+      const viewKey = p.view ?? txEngine.state.activeView;
       const { changeSet } = runCommittedTx(
         label,
         (apply) => {
+          for (const eid of p.removeEdges ?? []) {
+            if (txEngine.state.getEdge(eid)) apply({ op: 'edge.remove', id: eid });
+          }
+
           const removeNodeSet = new Set(p.removeNodes ?? []);
           if (removeNodeSet.size > 0) {
             for (const nid of removeNodeSet) {
@@ -71,8 +78,119 @@ export function executeEngineCommand<K extends keyof CommandMap>(
             }
           }
 
-          for (const eid of p.removeEdges ?? []) {
-            if (txEngine.state.getEdge(eid)) apply({ op: 'edge.remove', id: eid });
+          // 移除分组（默认 keepGroupChildren = true，安全将子元素提升至父级，不破坏原有布局）
+          const keepChildren = p.keepGroupChildren ?? true;
+          for (const gid of p.removeGroups ?? []) {
+            const grp = txEngine.state.getGroup(gid);
+            if (!grp) continue;
+            if (keepChildren) {
+              const grpEdges = txEngine.state.edgesOf(gid, 'both');
+              if (grpEdges.length > 0 && p.cascade === 'reject') {
+                throw new Error(
+                  `E_DANGLING_EDGE: Cannot remove group "${gid}" with incident edges when cascade='reject'`
+                );
+              }
+              const parent = grp.parentId ?? null;
+              const children = txEngine.state.childrenOf(gid);
+              for (const nid of children.nodes) {
+                apply({ op: 'node.update', id: nid, patch: { groupId: parent } });
+              }
+              for (const subGid of children.groups) {
+                apply({ op: 'group.update', id: subGid, patch: { parentId: parent } });
+              }
+              for (const eid of grpEdges) {
+                apply({ op: 'edge.remove', id: eid });
+              }
+              apply({ op: 'group.remove', id: gid });
+              removedGroupIds.push(gid);
+            } else {
+              const groupsPostOrder: ElementId[] = [];
+              const seenGroups = new Set<ElementId>();
+              const collectGroup = (curGid: ElementId) => {
+                if (seenGroups.has(curGid)) return;
+                seenGroups.add(curGid);
+                for (const childGid of txEngine.state.childrenOf(curGid).groups) collectGroup(childGid);
+                groupsPostOrder.push(curGid);
+              };
+              collectGroup(gid);
+
+              const nodesToRemove: ElementId[] = [];
+              const seenNodes = new Set<ElementId>();
+              for (const subGid of groupsPostOrder) {
+                for (const nid of txEngine.state.childrenOf(subGid).nodes) {
+                  if (!seenNodes.has(nid)) {
+                    seenNodes.add(nid);
+                    nodesToRemove.push(nid);
+                  }
+                }
+              }
+              const incidentEdges = new Set<ElementId>();
+              for (const nid of nodesToRemove) {
+                for (const eid of txEngine.state.edgesOf(nid, 'both')) incidentEdges.add(eid);
+              }
+              for (const subGid of groupsPostOrder) {
+                for (const eid of txEngine.state.edgesOf(subGid, 'both')) incidentEdges.add(eid);
+              }
+              if (incidentEdges.size > 0 && p.cascade === 'reject') {
+                throw new Error(
+                  `E_DANGLING_EDGE: Cannot remove group "${gid}" and its descendants with incident edges when cascade='reject'`
+                );
+              }
+              for (const eid of incidentEdges) apply({ op: 'edge.remove', id: eid });
+              for (const nid of nodesToRemove) apply({ op: 'node.remove', id: nid });
+              for (const subGid of groupsPostOrder) {
+                apply({ op: 'group.remove', id: subGid });
+                removedGroupIds.push(subGid);
+              }
+            }
+          }
+
+          // 增量 upsert 分组（优先于 upsertNodes，确保同一补丁中的新节点可直接挂载到新分组）
+          for (const incoming of p.upsertGroups ?? []) {
+            const existing = txEngine.state.getGroup(incoming.id);
+            if (!existing) {
+              apply({ op: 'group.add', group: incoming });
+              addedGroupIds.push(incoming.id);
+            } else {
+              const nextAttrs =
+                p.attrsMerge === 'replace'
+                  ? incoming.attrs
+                  : p.attrsMerge === 'shallow-merge'
+                    ? { ...clonePlain(existing.attrs as Attrs), ...incoming.attrs }
+                    : deepMergeAttrs(existing.attrs as Attrs, incoming.attrs);
+              apply({
+                op: 'group.update',
+                id: incoming.id,
+                patch: {
+                  parentId: incoming.parentId,
+                  type: incoming.type,
+                  ...(incoming.label !== undefined ? { label: incoming.label } : {}),
+                  ...(incoming.innerLayout !== undefined ? { innerLayout: incoming.innerLayout } : {}),
+                  expandPolicy: incoming.expandPolicy,
+                  ...(incoming.collapsedTemplate !== undefined
+                    ? { collapsedTemplate: incoming.collapsedTemplate }
+                    : {}),
+                  aggregateEdges: incoming.aggregateEdges,
+                  emptyPolicy: incoming.emptyPolicy,
+                  ...(incoming.zIndex !== undefined ? { zIndex: incoming.zIndex } : {}),
+                  ...(incoming.visible !== undefined ? { visible: incoming.visible } : {}),
+                  attrs: nextAttrs,
+                },
+              });
+            }
+          }
+
+          // 事务内校验新增/修改后的分组无自环与祖先环（含同批次互指成环）
+          for (const incoming of p.upsertGroups ?? []) {
+            let cur: ElementId | null = incoming.id;
+            const visited = new Set<ElementId>();
+            while (cur !== null) {
+              if (visited.has(cur)) {
+                throw new Error(`E_SEMANTIC: Cyclic group parentId detected involving "${incoming.id}"`);
+              }
+              visited.add(cur);
+              cur = txEngine.state.getGroup(cur)?.parentId ?? null;
+            }
           }
 
           for (const incoming of p.upsertNodes ?? []) {
@@ -104,6 +222,17 @@ export function executeEngineCommand<K extends keyof CommandMap>(
 
           for (const incoming of p.upsertEdges ?? []) {
             const existing = txEngine.state.getEdge(incoming.id);
+            const hasSource = Boolean(
+              txEngine.state.getNode(incoming.source) || txEngine.state.getGroup(incoming.source)
+            );
+            const hasTarget = Boolean(
+              txEngine.state.getNode(incoming.target) || txEngine.state.getGroup(incoming.target)
+            );
+            if (!hasSource || !hasTarget) {
+              throw new Error(
+                `E_DANGLING_EDGE: Edge "${incoming.id}" references missing endpoint ("${incoming.source}" -> "${incoming.target}")`
+              );
+            }
             if (!existing) {
               apply({ op: 'edge.add', edge: incoming });
             } else {
@@ -129,9 +258,31 @@ export function executeEngineCommand<K extends keyof CommandMap>(
               });
             }
           }
+
+          if (p.positions) {
+            for (const [nid, pos] of Object.entries(p.positions)) {
+              if (pos && Number.isFinite(pos[0]) && Number.isFinite(pos[1])) {
+                apply({ op: 'position.set', view: viewKey, id: nid, value: [pos[0], pos[1]] });
+              }
+            }
+          }
+
+          if (p.groupFrames) {
+            for (const [gid, frameState] of Object.entries(p.groupFrames)) {
+              apply({ op: 'groupFrame.set', view: viewKey, id: gid, value: frameState });
+            }
+          }
         },
         opts
       );
+      for (const gid of addedGroupIds) {
+        if (!ctx.groupRuntime.has(gid)) {
+          ctx.groupRuntime.set(gid, { phase: 'expanded', control: 'auto' });
+        }
+      }
+      for (const gid of removedGroupIds) {
+        ctx.groupRuntime.delete(gid);
+      }
       return (changeSet.ops.length > 0 ? changeSet : null) as CommandMap[K]['result'];
     }
 

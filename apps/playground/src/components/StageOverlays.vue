@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import type { ElementId, TelemetrySnapshot } from '@kaiyangjs/core';
 import type { MinimapProjection } from '@kaiyangjs/plugin-minimap';
 import type { DrillDownOptions, MacroConstellationVisualStyle } from '@kaiyangjs/vue';
 import UiIcon from '../UiIcon.vue';
+
+const legendExpanded = ref(true);
 
 export interface LegendDisplayItem {
   key: string;
@@ -233,20 +236,33 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
     </span>
   </div>
 
-  <div class="legend-bar" :class="{ 'is-light': light }">
-    <span class="legend-title">{{ legendTitle }}</span>
+  <aside class="legend-panel" :class="{ 'is-light': light, 'is-collapsed': !legendExpanded }">
     <button
-      v-for="item in legendItems"
-      :key="item.key"
       type="button"
-      class="legend-chip"
-      :class="{ 'is-off': disabledLegendKeys.has(item.key) }"
-      @click="emit('toggle-legend', item.key)"
+      class="legend-header"
+      :title="legendExpanded ? 'Collapse legend' : 'Expand legend'"
+      @click="legendExpanded = !legendExpanded"
     >
-      <span class="legend-swatch" :style="{ background: getLegendSwatchColor(item.tokenOrColor) }"></span>
-      <span>{{ item.label }}</span><strong>{{ item.count }}</strong>
+      <span class="legend-title">{{ legendTitle }}</span>
+      <span class="legend-chevron">{{ legendExpanded ? '−' : '+' }}</span>
     </button>
-  </div>
+    <div v-if="legendExpanded" class="legend-list">
+      <button
+        v-for="item in legendItems"
+        :key="item.key"
+        type="button"
+        class="legend-row"
+        :class="{ 'is-off': disabledLegendKeys.has(item.key) }"
+        @click="emit('toggle-legend', item.key)"
+      >
+        <span class="legend-row-main">
+          <span class="legend-swatch" :style="{ background: getLegendSwatchColor(item.tokenOrColor) }"></span>
+          <span class="legend-row-label">{{ item.label }}</span>
+        </span>
+        <span class="legend-row-count">{{ item.count }}</span>
+      </button>
+    </div>
+  </aside>
 
   <div
     class="lod-hud"
@@ -371,299 +387,14 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
         :y="minimapProj.viewportRect.y"
         :width="minimapProj.viewportRect.width"
         :height="minimapProj.viewportRect.height"
-        fill="rgba(244, 63, 94, 0.12)"
-        stroke="#F43F5E"
-        stroke-width="1.4"
+        rx="2"
+        fill="rgba(13, 153, 255, 0.14)"
+        stroke="#0d99ff"
+        stroke-width="1.5"
       />
     </svg>
     <span class="minimap-tag">{{ t('lod.minimapTag') }}</span>
   </div>
 </template>
 
-<style scoped>
-.legend-bar {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  max-width: calc(100vw - 260px);
-  overflow-x: auto;
-  scrollbar-width: none;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.84);
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  backdrop-filter: blur(8px);
-  font-size: 11px;
-  z-index: 15;
-}
-.legend-bar::-webkit-scrollbar {
-  display: none;
-}
-.legend-bar.is-light {
-  background: rgba(255, 255, 255, 0.9);
-}
-.legend-title {
-  opacity: 0.78;
-  margin-right: 2px;
-}
-.legend-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 7px;
-  font-size: 11px;
-}
-.legend-chip.is-off {
-  opacity: 0.36;
-  text-decoration: line-through;
-}
-.legend-swatch {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.inspector {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 282px;
-  padding: 11px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.84);
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  backdrop-filter: blur(8px);
-  font-size: 11.5px;
-  line-height: 1.52;
-  pointer-events: auto;
-}
-.inspector.is-light {
-  background: rgba(255, 255, 255, 0.88);
-}
-.panel-section + .panel-section {
-  margin-top: 9px;
-  padding-top: 9px;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
-}
-.panel-section h4 {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  margin-bottom: 4px;
-  color: #38bdf8;
-}
-.panel-section h4 a {
-  color: inherit;
-  font-weight: 500;
-  font-size: 11px;
-}
-.inspector.is-light .panel-section h4 {
-  color: #0284c7;
-}
-.panel-section ul {
-  padding-left: 15px;
-}
-.inspector button.inspector-close {
-  border: none;
-  background: transparent;
-  color: inherit;
-  opacity: 0.65;
-  cursor: pointer;
-  padding: 0 4px;
-}
-.inspector button.inspector-close:hover {
-  opacity: 1;
-}
-.kv-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 2px 0;
-  font-size: 11.5px;
-}
-.kv-row span {
-  opacity: 0.72;
-}
-.minimap-card {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.86);
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  overflow: hidden;
-  cursor: crosshair;
-}
-.minimap-card.is-light {
-  background: rgba(255, 255, 255, 0.9);
-}
-.minimap-tag {
-  position: absolute;
-  left: 6px;
-  bottom: 4px;
-  font-size: 10px;
-  opacity: 0.65;
-  pointer-events: none;
-}
-.mode-pills-bar {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 22;
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  max-width: calc(100% - 24px);
-  overflow-x: auto;
-  scrollbar-width: none;
-  align-items: center;
-  gap: 8px;
-}
-.mode-pills-bar::-webkit-scrollbar {
-  display: none;
-}
-.mode-pill {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  white-space: nowrap;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-}
-.mode-pill.drill {
-  background: rgba(14, 165, 233, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  color: #38bdf8;
-}
-.mode-pill.live {
-  background: rgba(16, 185, 129, 0.18);
-  border: 1px solid rgba(52, 211, 153, 0.48);
-  color: #34d399;
-}
-.mode-pill.diff {
-  background: rgba(245, 158, 11, 0.18);
-  border: 1px solid rgba(251, 191, 36, 0.5);
-  color: #fbbf24;
-}
-.mode-pills-bar.is-light .mode-pill.drill {
-  background: rgba(240, 249, 255, 0.96);
-  border-color: rgba(2, 132, 199, 0.35);
-  color: #0369a1;
-}
-.mode-pills-bar.is-light .mode-pill.live {
-  background: rgba(236, 253, 245, 0.95);
-  color: #047857;
-}
-.mode-pills-bar.is-light .mode-pill.diff {
-  background: rgba(255, 251, 235, 0.95);
-  color: #b45309;
-}
-.mode-pill-sep {
-  width: 1px;
-  height: 12px;
-  background: rgba(148, 163, 184, 0.35);
-}
-.mode-pill-x {
-  flex-shrink: 0;
-  white-space: nowrap;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  line-height: 1;
-}
-.mode-pill-x.active {
-  background: #0284c7;
-  border-color: #0284c7;
-  color: #ffffff;
-}
-.lod-hud {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.86);
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
-  color: #e2e8f0;
-  font-size: 11.5px;
-  transition: bottom 0.15s ease;
-}
-.lod-hud.above-minimap {
-  bottom: 152px;
-}
-.lod-hud.is-light {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(148, 163, 184, 0.4);
-  color: #0f172a;
-}
-.lod-hud button.lod-pill {
-  border: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 11px;
-  background: rgba(56, 189, 248, 0.18);
-  color: #38bdf8;
-  white-space: nowrap;
-}
-.lod-hud button.lod-pill[data-tier='L0'] {
-  background: rgba(245, 158, 11, 0.2);
-  color: #f59e0b;
-}
-.lod-hud button.lod-pill[data-tier='L3+'] {
-  background: rgba(16, 185, 129, 0.2);
-  color: #10b981;
-}
-.lod-sep {
-  width: 1px;
-  height: 14px;
-  background: rgba(148, 163, 184, 0.3);
-  margin: 0 2px;
-}
-.lod-hud button.lod-btn,
-.lod-hud button.lod-zoom-readout,
-.lod-hud button.lod-tier-btn {
-  border: none;
-  background: transparent;
-  color: inherit;
-  padding: 2px 6px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 11.5px;
-  line-height: 1.4;
-}
-.lod-hud button.lod-btn:hover,
-.lod-hud button.lod-zoom-readout:hover,
-.lod-hud button.lod-tier-btn:hover {
-  background: rgba(148, 163, 184, 0.2);
-}
-.lod-hud button.lod-zoom-readout {
-  min-width: 44px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.lod-hud button.lod-tier-btn.active {
-  background: #0284c7;
-  color: #ffffff;
-  font-weight: 600;
-}
-</style>
+<style scoped src="../styles/stage-overlays.css"></style>

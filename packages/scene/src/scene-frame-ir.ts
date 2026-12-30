@@ -21,6 +21,8 @@ import {
   type TopoDocument,
   type ZoneInstance,
 } from '@kaiyangjs/core';
+import { resolveEdgeAnchorPoint, type AnchorShape } from './edge-anchor';
+import { computeGroupTitleLayout, parseGroupBoxStyle } from './group-title-layout';
 import { resolveNodeOverlayIconGeometry, resolveNodeUnderlayGeometry } from './node-decorations-ir';
 import { buildOrthogonalSvgPath, routeOrthogonalEdge } from './orthogonal-edge';
 import { resolveBendWorldPoint, routeParallelEdges } from './parallel-edge';
@@ -511,18 +513,49 @@ export function buildSceneFrameIR(
     }
     if (frame.width > 0 && frame.height > 0) {
       expandBounds(frame);
+      const grpAttrs = grp?.attrs as Record<string, unknown> | undefined;
+      const boxStyle = parseGroupBoxStyle(grpAttrs, {
+        bodyFill:
+          grpOv?.fill && 'literal' in grpOv.fill && typeof grpOv.fill.literal === 'string'
+            ? grpOv.fill.literal
+            : undefined,
+        borderColor:
+          grpOv?.stroke && 'literal' in grpOv.stroke && typeof grpOv.stroke.literal === 'string'
+            ? grpOv.stroke.literal
+            : undefined,
+        borderWidth:
+          grpOv?.strokeWidth && 'literal' in grpOv.strokeWidth && typeof grpOv.strokeWidth.literal === 'number'
+            ? grpOv.strokeWidth.literal
+            : undefined,
+        borderRadius: 6,
+      });
+      const resolvedFill = boxStyle.bodyFill ?? customFill;
+      const resolvedStroke = boxStyle.borderColor ?? customStroke;
+      const resolvedStrokeW = boxStyle.borderWidth ?? customStrokeW;
+      const titleLayout = computeGroupTitleLayout(frame, title, grpAttrs);
       irGroups.push({
         groupId: frag.groupId,
         title,
         frame,
-        fill: customFill,
-        fillRgba: parseCssColorToRgbaFloat(customFill),
-        stroke: customStroke,
-        strokeRgba: parseCssColorToRgbaFloat(customStroke),
-        strokeWidth: customStrokeW,
-        dashed: true,
-        titleColor: groupHeaderColor,
-        titleFont: groupFont,
+        fill: resolvedFill,
+        fillRgba: parseCssColorToRgbaFloat(resolvedFill),
+        ...(boxStyle.headerFill ? { headerFill: boxStyle.headerFill } : {}),
+        headerRect: titleLayout.headerRect,
+        headerPosition: titleLayout.style.position,
+        titleLines: titleLayout.lines,
+        titleOrigin: titleLayout.textOrigin,
+        titleWritingMode: titleLayout.style.writingMode,
+        titleLineStep: titleLayout.lineStep,
+        titleCharStep: titleLayout.charStep,
+        ...(boxStyle.headerDivider ? { headerDivider: boxStyle.headerDivider } : {}),
+        borderRadius: boxStyle.borderRadius,
+        ...(boxStyle.borderDash ? { borderDash: boxStyle.borderDash } : {}),
+        stroke: resolvedStroke,
+        strokeRgba: parseCssColorToRgbaFloat(resolvedStroke),
+        strokeWidth: resolvedStrokeW,
+        dashed: boxStyle.borderStyle !== 'solid',
+        titleColor: titleLayout.style.color ?? boxStyle.headerTextColor ?? groupHeaderColor,
+        titleFont: { ...groupFont, size: titleLayout.style.fontSize },
       });
     }
   }
@@ -530,7 +563,11 @@ export function buildSceneFrameIR(
   // 6. 连线与折叠分组聚合连线求值（同时支持已展开分组作为连线端点）
   const edgeById = new Map<ElementId, EdgeRecord>(doc.graph.edges.map((e) => [e.id, e]));
   const activeRepIds = new Set<ElementId>(nodeBoundsById.keys());
+  const nodeShapeById = new Map<ElementId, AnchorShape>();
+  for (const n of irNodes) nodeShapeById.set(n.id, n.shape);
+  const groupFrameById = new Map<ElementId, Rect>();
   for (const g of irGroups) {
+    groupFrameById.set(g.groupId, g.frame);
     if (!activeRepIds.has(g.groupId)) {
       activeRepIds.add(g.groupId);
       positions[g.groupId] = [g.frame.x + g.frame.width * 0.5, g.frame.y + g.frame.height * 0.5];
@@ -636,60 +673,89 @@ export function buildSceneFrameIR(
     });
 
     const ov = routeOverrides[edge.id];
+    const srcCenter: Point = { x: s[0], y: s[1] };
+    const tgtCenter: Point = { x: t[0], y: t[1] };
+    const srcBox = nodeBoundsById.get(edge.source) ?? groupFrameById.get(edge.source);
+    const tgtBox = nodeBoundsById.get(edge.target) ?? groupFrameById.get(edge.target);
+    const srcSize = srcBox ? { width: srcBox.width, height: srcBox.height } : undefined;
+    const tgtSize = tgtBox ? { width: tgtBox.width, height: tgtBox.height } : undefined;
+    const srcShape: AnchorShape = nodeShapeById.get(edge.source) ?? 'round-rect';
+    const tgtShape: AnchorShape = nodeShapeById.get(edge.target) ?? 'round-rect';
+    const anchorMode = ov?.anchorMode ?? 'edge';
+    const clipStart = (towards: Point): Point =>
+      resolveEdgeAnchorPoint(srcCenter, srcSize, srcShape, ov?.sourceAnchor, towards, anchorMode, 1);
+    const clipEnd = (towards: Point): Point =>
+      resolveEdgeAnchorPoint(tgtCenter, tgtSize, tgtShape, ov?.targetAnchor, towards, anchorMode, 1);
+
     let svgPath: string;
     let labelPoint: Point = { x: (s[0] + t[0]) * 0.5, y: (s[1] + t[1]) * 0.5 };
     let quadCtrl: Point | null = null;
+    let resolvedSrcPt: Point = srcCenter;
+    let resolvedTgtPt: Point = tgtCenter;
 
     if (ov?.mode === 'straight') {
-      svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} L ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
+      resolvedSrcPt = clipStart(tgtCenter);
+      resolvedTgtPt = clipEnd(srcCenter);
+      svgPath = `M ${resolvedSrcPt.x.toFixed(1)} ${resolvedSrcPt.y.toFixed(1)} L ${resolvedTgtPt.x.toFixed(1)} ${resolvedTgtPt.y.toFixed(1)}`;
     } else if (ov?.mode === 'orthogonal') {
       const pairSiblings = siblingsByPairKey.get(makePairKey(edge.source, edge.target)) ?? [edge];
       const slotIndex = Math.max(
         0,
         pairSiblings.findIndex((ed) => ed.id === edge.id)
       );
-      const ortho = routeOrthogonalEdge(
-        { x: s[0], y: s[1] },
-        { x: t[0], y: t[1] },
-        {
-          slotIndex,
-          slotCount: pairSiblings.length,
-          orthoOffset: ov.orthoOffset ?? 0,
-          viaPoint: ov.bends?.[0]
-            ? resolveBendWorldPoint({ x: s[0], y: s[1] }, { x: t[0], y: t[1] }, ov.bends[0]).pt
-            : undefined,
-        }
-      );
+      const ortho = routeOrthogonalEdge(srcCenter, tgtCenter, {
+        sourceSize: srcSize,
+        targetSize: tgtSize,
+        slotIndex,
+        slotCount: pairSiblings.length,
+        orthoOffset: ov.orthoOffset ?? 0,
+        viaPoint: ov.bends?.[0] ? resolveBendWorldPoint(srcCenter, tgtCenter, ov.bends[0]).pt : undefined,
+      });
+      if (ortho.points.length >= 4) {
+        resolvedSrcPt = { x: ortho.points[0]!, y: ortho.points[1]! };
+        resolvedTgtPt = { x: ortho.points[ortho.points.length - 2]!, y: ortho.points[ortho.points.length - 1]! };
+      }
       svgPath = buildOrthogonalSvgPath(ortho.points, ov.cornerRadius ?? 6);
       labelPoint = ortho.labelPos;
     } else if (ov?.mode === 'manual-bends' && ov.bends && ov.bends.length > 0) {
-      const pts = ov.bends.map((b) => resolveBendWorldPoint({ x: s[0], y: s[1] }, { x: t[0], y: t[1] }, b).pt);
+      const pts = ov.bends.map((b) => resolveBendWorldPoint(srcCenter, tgtCenter, b).pt);
       const isSmooth = ov.bends[0]?.smooth ?? true;
+      resolvedSrcPt = clipStart(pts[0]!);
+      resolvedTgtPt = clipEnd(pts[pts.length - 1]!);
       if (pts.length === 1 && isSmooth) {
         const c = pts[0]!;
         quadCtrl = c;
-        svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
-        labelPoint = { x: 0.25 * s[0] + 0.5 * c.x + 0.25 * t[0], y: 0.25 * s[1] + 0.5 * c.y + 0.25 * t[1] };
+        svgPath = `M ${resolvedSrcPt.x.toFixed(1)} ${resolvedSrcPt.y.toFixed(1)} Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${resolvedTgtPt.x.toFixed(1)} ${resolvedTgtPt.y.toFixed(1)}`;
+        labelPoint = {
+          x: 0.25 * resolvedSrcPt.x + 0.5 * c.x + 0.25 * resolvedTgtPt.x,
+          y: 0.25 * resolvedSrcPt.y + 0.5 * c.y + 0.25 * resolvedTgtPt.y,
+        };
       } else {
         const segs = pts.map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-        svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} ${segs} L ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
+        svgPath = `M ${resolvedSrcPt.x.toFixed(1)} ${resolvedSrcPt.y.toFixed(1)} ${segs} L ${resolvedTgtPt.x.toFixed(1)} ${resolvedTgtPt.y.toFixed(1)}`;
         labelPoint = pts[Math.floor(pts.length * 0.5)] ?? labelPoint;
       }
     } else {
       const r = routedById.get(edge.id);
       if (r?.selfLoop) {
         const lp = r.selfLoop;
-        svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} C ${lp.cp1.x.toFixed(1)} ${lp.cp1.y.toFixed(1)} ${lp.cp2.x.toFixed(1)} ${lp.cp2.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
+        resolvedSrcPt = clipStart(lp.cp1);
+        resolvedTgtPt = clipEnd(lp.cp2);
+        svgPath = `M ${resolvedSrcPt.x.toFixed(1)} ${resolvedSrcPt.y.toFixed(1)} C ${lp.cp1.x.toFixed(1)} ${lp.cp1.y.toFixed(1)} ${lp.cp2.x.toFixed(1)} ${lp.cp2.y.toFixed(1)} ${resolvedTgtPt.x.toFixed(1)} ${resolvedTgtPt.y.toFixed(1)}`;
         labelPoint = { x: (lp.cp1.x + lp.cp2.x) * 0.5, y: (lp.cp1.y + lp.cp2.y) * 0.5 };
       } else if (r) {
         quadCtrl = r.controlPoint;
-        svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} Q ${r.controlPoint.x.toFixed(1)} ${r.controlPoint.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
+        resolvedSrcPt = clipStart(r.controlPoint);
+        resolvedTgtPt = clipEnd(r.controlPoint);
+        svgPath = `M ${resolvedSrcPt.x.toFixed(1)} ${resolvedSrcPt.y.toFixed(1)} Q ${r.controlPoint.x.toFixed(1)} ${r.controlPoint.y.toFixed(1)} ${resolvedTgtPt.x.toFixed(1)} ${resolvedTgtPt.y.toFixed(1)}`;
         labelPoint = {
-          x: 0.25 * s[0] + 0.5 * r.controlPoint.x + 0.25 * t[0],
-          y: 0.25 * s[1] + 0.5 * r.controlPoint.y + 0.25 * t[1],
+          x: 0.25 * resolvedSrcPt.x + 0.5 * r.controlPoint.x + 0.25 * resolvedTgtPt.x,
+          y: 0.25 * resolvedSrcPt.y + 0.5 * r.controlPoint.y + 0.25 * resolvedTgtPt.y,
         };
       } else {
-        svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} L ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
+        resolvedSrcPt = clipStart(tgtCenter);
+        resolvedTgtPt = clipEnd(srcCenter);
+        svgPath = `M ${resolvedSrcPt.x.toFixed(1)} ${resolvedSrcPt.y.toFixed(1)} L ${resolvedTgtPt.x.toFixed(1)} ${resolvedTgtPt.y.toFixed(1)}`;
       }
     }
 
@@ -699,8 +765,8 @@ export function buildSceneFrameIR(
       id: edge.id,
       source: edge.source,
       target: edge.target,
-      sourcePoint: { x: s[0], y: s[1] },
-      targetPoint: { x: t[0], y: t[1] },
+      sourcePoint: resolvedSrcPt,
+      targetPoint: resolvedTgtPt,
       svgPath,
       labelPoint,
       extraLabels,

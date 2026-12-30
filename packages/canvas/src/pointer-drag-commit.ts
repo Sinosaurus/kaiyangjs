@@ -527,9 +527,16 @@ export function commitActiveDragOnPointerUp(
   if (ix.dragMode === 'ortho' && ix.draggingOrtho) {
     const curOv = engine.state.getView(engine.state.activeView)?.edgeRoutes?.[ix.draggingOrtho.edgeId];
     const pt = ix.draggingOrtho.previewVia;
+    const extras = {
+      ...(curOv?.anchorMode ? { anchorMode: curOv.anchorMode } : {}),
+      ...(curOv?.sourceAnchor ? { sourceAnchor: curOv.sourceAnchor } : {}),
+      ...(curOv?.targetAnchor ? { targetAnchor: curOv.targetAnchor } : {}),
+      ...(curOv?.labelPosition ? { labelPosition: curOv.labelPosition } : {}),
+    };
     engine.execute('edge.setRoute', {
       edgeId: ix.draggingOrtho.edgeId,
       route: {
+        ...extras,
         mode: 'orthogonal',
         cornerRadius: curOv?.cornerRadius ?? 6,
         bends: [
@@ -560,8 +567,16 @@ export function commitActiveDragOnPointerUp(
         : resolveEndpointBox(edge.target, positions)?.center
       : undefined;
     if (edge && srcCenter && tgtCenter) {
+      const curOv = doc.views[doc.activeView]?.edgeRoutes?.[edge.id];
+      const extras = {
+        ...(curOv?.anchorMode ? { anchorMode: curOv.anchorMode } : {}),
+        ...(curOv?.sourceAnchor ? { sourceAnchor: curOv.sourceAnchor } : {}),
+        ...(curOv?.targetAnchor ? { targetAnchor: curOv.targetAnchor } : {}),
+        ...(curOv?.labelPosition ? { labelPosition: curOv.labelPosition } : {}),
+        ...(curOv?.cornerRadius !== undefined ? { cornerRadius: curOv.cornerRadius } : {}),
+      };
       const rel = worldToBendRelative(srcCenter, tgtCenter, ix.draggingBend.previewWorld);
-      const existingBends = doc.views[doc.activeView]?.edgeRoutes?.[edge.id]?.bends ?? [];
+      const existingBends = curOv?.bends ?? [];
       const nextBends: BendPoint[] =
         ix.draggingBend.index >= 0 && existingBends.length > 0
           ? existingBends.map((b, i) =>
@@ -570,7 +585,7 @@ export function commitActiveDragOnPointerUp(
           : [{ t: rel.t, n: rel.n, smooth: ix.draggingBend.smooth }];
       engine.execute('edge.setRoute', {
         edgeId: edge.id,
-        route: { mode: 'manual-bends', bends: nextBends },
+        route: { ...extras, mode: 'manual-bends', bends: nextBends },
       });
     }
   }

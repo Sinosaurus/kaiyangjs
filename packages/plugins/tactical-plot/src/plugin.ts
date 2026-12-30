@@ -200,17 +200,24 @@ export function createTacticalPlotPlugin(
           const nextExtRef = engine.getDocument().extensions?.[extensionKey];
           if (nextExtRef === lastExtRef) return;
           lastExtRef = nextExtRef;
+          cancelGesture(false);
           ctrl.syncFromEngineDoc();
           emitState();
         });
         const unsubHist = engine.events.on('history:change', () => {
           lastExtRef = engine.getDocument().extensions?.[extensionKey];
+          cancelGesture(false);
           ctrl.syncFromEngineDoc();
           emitState();
         });
         ctx.onDispose(() => {
+          cancelGesture(false);
           unsubChange.dispose();
           unsubHist.dispose();
+          listeners.clear();
+          activeHost?.invalidateCache();
+          activeHost?.requestRender();
+          activeHost = null;
         });
         if (persistToDoc) {
           ctrl.handlePersistSwitch(true);

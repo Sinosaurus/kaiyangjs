@@ -49,8 +49,20 @@ export function renderTacticalPlotsToSvg(
       const p0 = pts[0]!;
       const p1 = pts[1]!;
       const sw = plot.style?.strokeWidth ?? 3.2;
+      const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+      const len = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+      const headLen = Math.min(Math.max(12, sw * 4.2), Math.max(12, len * 0.45));
+      const headHalfW = headLen * 0.46;
+      const backX = p1.x - Math.cos(ang) * headLen;
+      const backY = p1.y - Math.sin(ang) * headLen;
+      const leftX = backX - Math.sin(ang) * headHalfW;
+      const leftY = backY + Math.cos(ang) * headHalfW;
+      const rightX = backX + Math.sin(ang) * headHalfW;
+      const rightY = backY - Math.cos(ang) * headHalfW;
+      const shaftEndX = len > headLen ? p1.x - Math.cos(ang) * (headLen * 0.7) : p0.x;
+      const shaftEndY = len > headLen ? p1.y - Math.sin(ang) * (headLen * 0.7) : p0.y;
       parts.push(
-        `    <g data-plot-id="${escapeXml(plot.id)}"><line x1="${p0.x.toFixed(1)}" y1="${p0.y.toFixed(1)}" x2="${p1.x.toFixed(1)}" y2="${p1.y.toFixed(1)}" stroke="${escapeXml(theme.primary)}" stroke-width="${sw.toFixed(1)}"${dash}/>${svgLabel(plot.label, (p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5 - 16, theme, plot.style?.fontSize ?? 12)}</g>`
+        `    <g data-plot-id="${escapeXml(plot.id)}"><line x1="${p0.x.toFixed(1)}" y1="${p0.y.toFixed(1)}" x2="${shaftEndX.toFixed(1)}" y2="${shaftEndY.toFixed(1)}" stroke="${escapeXml(theme.primary)}" stroke-width="${sw.toFixed(1)}" stroke-linecap="round"${dash}/><polygon points="${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${leftX.toFixed(1)},${leftY.toFixed(1)} ${rightX.toFixed(1)},${rightY.toFixed(1)}" fill="${escapeXml(theme.primary)}"/><circle cx="${p0.x.toFixed(1)}" cy="${p0.y.toFixed(1)}" r="${Math.max(2.6, sw * 1.05).toFixed(1)}" fill="${escapeXml(theme.primary)}"/>${svgLabel(plot.label, (p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5 - 16, theme, plot.style?.fontSize ?? 12)}</g>`
       );
     } else if (plot.kind === 'ellipse' && pts.length >= 2) {
       const cx = (pts[0]!.x + pts[1]!.x) * 0.5;

@@ -4,6 +4,7 @@ import {
   computeGroupTitleLayout,
   computeNodePortsLayout,
   hitTest,
+  parseGroupBoxStyle,
   resolveNodePortPoint,
   synthesizeSemanticBadges,
   toBadgeLayoutInputs,
@@ -144,5 +145,43 @@ describe('scene new features (ports, rotation, group title layout, semantic stat
     const inputs = toBadgeLayoutInputs(badges);
     expect(inputs).toHaveLength(badges.length);
     expect(inputs[0]!.radius).toBeGreaterThan(0);
+  });
+
+  it('parses custom group header/body box styles with fallbacks and solid border upgrade', () => {
+    const dual = parseGroupBoxStyle({
+      headerFill: '#1e3a8a',
+      bodyFill: '#eff6ff',
+      headerColor: '#ffffff',
+      borderColor: '#3b82f6',
+      borderWidth: 2,
+      borderRadius: 10,
+    });
+    expect(dual.headerFill).toBe('#1e3a8a');
+    expect(dual.bodyFill).toBe('#eff6ff');
+    expect(dual.headerTextColor).toBe('#ffffff');
+    expect(dual.borderColor).toBe('#3b82f6');
+    expect(dual.borderWidth).toBe(2);
+    expect(dual.borderRadius).toBe(10);
+    expect(dual.borderStyle).toBe('solid');
+    expect(dual.headerDivider).toBe('#3b82f6');
+
+    const nested = parseGroupBoxStyle({
+      style: {
+        headerFill: 'rgba(16, 185, 129, 0.25)',
+        bodyFill: 'rgba(16, 185, 129, 0.06)',
+        borderStyle: 'dashed',
+        headerDivider: false,
+      },
+    });
+    expect(nested.headerFill).toBe('rgba(16, 185, 129, 0.25)');
+    expect(nested.borderStyle).toBe('dashed');
+    expect(nested.borderDash).toEqual([6, 4]);
+    expect(nested.headerDivider).toBeUndefined();
+
+    const plain = parseGroupBoxStyle(undefined, { bodyFill: 'rgba(0,0,0,0.05)', borderRadius: 6 });
+    expect(plain.bodyFill).toBe('rgba(0,0,0,0.05)');
+    expect(plain.headerFill).toBeUndefined();
+    expect(plain.borderStyle).toBe('dashed');
+    expect(plain.borderRadius).toBe(6);
   });
 });

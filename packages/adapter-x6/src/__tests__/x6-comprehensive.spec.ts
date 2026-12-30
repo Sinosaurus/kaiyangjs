@@ -283,23 +283,31 @@ describe('x6-graph-methods.ts', () => {
 describe('x6-view-adapter.ts', () => {
   function makeMockView(canvasWidth = 800, canvasHeight = 600) {
     const engine = createTopoEngine();
-    engine.viewport.setState({ x: 100, y: 50, zoom: 2, lodLevel: 2 });
+    // 世界空间视口左上角 (-tx/zoom, -ty/zoom)：对应屏幕平移量 tx=100, ty=50, zoom=2
+    engine.viewport.setState({ x: -50, y: -25, zoom: 2, lodLevel: 2 });
     const target: TopoViewAdapterTarget = {
       engine,
       fitView: vi.fn(),
       focusNode: vi.fn(),
       setCamera: vi.fn((next) => {
         const cur = engine.viewport.getState();
+        const nextZoom = next.zoom ?? cur.zoom;
+        const curTx = -cur.x * cur.zoom;
+        const curTy = -cur.y * cur.zoom;
+        const nextTx = next.tx ?? curTx;
+        const nextTy = next.ty ?? curTy;
         engine.viewport.setState({
           ...cur,
-          x: next.tx ?? cur.x,
-          y: next.ty ?? cur.y,
-          zoom: next.zoom ?? cur.zoom,
+          x: -nextTx / nextZoom,
+          y: -nextTy / nextZoom,
+          zoom: nextZoom,
         });
       }),
       zoomToCenter: vi.fn((z) => {
         const cur = engine.viewport.getState();
-        engine.viewport.setState({ ...cur, zoom: z });
+        const curTx = -cur.x * cur.zoom;
+        const curTy = -cur.y * cur.zoom;
+        engine.viewport.setState({ ...cur, x: -curTx / z, y: -curTy / z, zoom: z });
       }),
       getSceneMetrics: () => ({ canvasWidth, canvasHeight }),
     };

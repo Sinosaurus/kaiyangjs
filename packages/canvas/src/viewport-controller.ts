@@ -33,6 +33,7 @@ import type {
 } from './canvas-types';
 import {
   buildStaticSceneCacheKey,
+  cameraToViewportXY,
   clampZoom,
   DEFAULT_FIT_MAX_ZOOM,
   DEFAULT_MAX_ZOOM,
@@ -195,7 +196,8 @@ export function createViewportController(deps: ViewportControllerDeps) {
       lastSemanticLod = nextLod;
       invalidateC2dCache();
     }
-    engineRef.value?.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom, lodLevel: nextLod });
+    const vpXY = cameraToViewportXY(cam);
+    engineRef.value?.viewport.setState({ x: vpXY.x, y: vpXY.y, zoom: cam.zoom, lodLevel: nextLod });
     syncAutoGroupCollapseIfNeeded(clamped);
     return clamped;
   };
@@ -412,7 +414,8 @@ export function createViewportController(deps: ViewportControllerDeps) {
     if (next.zoom !== undefined) {
       commitViewportZoom(next.zoom);
     } else {
-      engineRef.value?.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom });
+      const vpXY = cameraToViewportXY(cam);
+      engineRef.value?.viewport.setState({ x: vpXY.x, y: vpXY.y, zoom: cam.zoom });
     }
     requestRender();
   };

@@ -208,6 +208,9 @@ describe('@kaiyangjs/plugin-tactical-plot geometry, hollow hit-test & rendering'
 
     const svg = renderTacticalPlotsToSvg(allPlots, { isLightTheme: false });
     expect(svg).toContain('id="layer-tactical-plots"');
+    // 直线箭头导出需包含三角形箭头与起端圆点
+    expect(svg).toMatch(/data-plot-id="p-arrow"[^>]*>.*<polygon points="/);
+    expect(svg).toMatch(/data-plot-id="p-arrow"[^>]*>.*<circle /);
     expect(svg).toContain('&lt;XSS&gt;');
     expect(getDefaultTacticalLabel('flag', 'red')).toContain('红方');
   });

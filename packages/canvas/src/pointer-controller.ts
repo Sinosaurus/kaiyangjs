@@ -25,6 +25,7 @@ import type {
   NodeClickPayload,
 } from './canvas-types';
 import { screenDeltaToCameraDelta, unprojectScreenToWorld, type ViewProjectionState } from './view-projection';
+import { cameraToViewportXY } from './viewport-zoom-helpers';
 
 export interface PointerControllerDeps {
   ix: InteractionMutableState;
@@ -445,7 +446,8 @@ export function createPointerController(deps: PointerControllerDeps) {
         cam.ty += dy;
       }
       ix.downScreen = curScreen;
-      engine.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom });
+      const vpXY = cameraToViewportXY(cam);
+      engine.viewport.setState({ x: vpXY.x, y: vpXY.y, zoom: cam.zoom });
       requestRender();
       return;
     }

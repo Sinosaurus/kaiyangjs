@@ -81,7 +81,8 @@ describe('Layout Determinism & Async Rebase (INV-LAYOUT-03 / T-LAYOUT-02)', () =
     const state: EngineStateReadonly = {
       revision: 11,
       activeView: VIEW_KEY_NONE,
-      getNode: () => undefined,
+      getNode: (id) =>
+        id === 'n-1' || id === 'n-2' ? { id, type: 'device', label: id, groupId: null, attrs: {} } : undefined,
       getEdge: () => undefined,
       getGroup: () => undefined,
       getView: () => ({

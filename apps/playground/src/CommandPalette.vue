@@ -122,37 +122,33 @@ function run(id: string) {
   position: fixed;
   inset: 0;
   z-index: 1200;
-  background: rgba(2, 6, 23, 0.56);
+  background: rgba(9, 11, 16, 0.5);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 12vh;
+  padding-top: 13vh;
 }
 .cmd-card {
   width: min(560px, 92vw);
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.98);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
-  color: #e2e8f0;
+  border-radius: 14px;
+  background: var(--pg-surface-elevated);
+  border: 1px solid var(--pg-border);
+  box-shadow: var(--pg-shadow-lg);
+  backdrop-filter: blur(20px);
+  color: var(--pg-text);
   overflow: hidden;
-}
-.cmd-card.is-light {
-  background: #ffffff;
-  border-color: rgba(148, 163, 184, 0.5);
-  color: #0f172a;
 }
 .cmd-input-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--pg-border);
 }
 .cmd-icon {
   font-size: 14px;
-  color: #38bdf8;
+  color: var(--pg-accent);
   font-weight: 700;
 }
 .cmd-input {
@@ -175,7 +171,7 @@ function run(id: string) {
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: none;
   background: transparent;
   color: inherit;
@@ -184,7 +180,7 @@ function run(id: string) {
   font-size: 12.5px;
 }
 .cmd-row.active {
-  background: rgba(56, 189, 248, 0.16);
+  background: var(--pg-accent-soft);
 }
 .cmd-row-main {
   display: flex;
@@ -194,18 +190,18 @@ function run(id: string) {
 }
 .cmd-badge {
   font-size: 10px;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 4px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
   flex-shrink: 0;
 }
 .cmd-badge.plugin {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+  color: #10b981;
 }
 .cmd-badge.workbench {
-  background: rgba(56, 189, 248, 0.2);
-  color: #38bdf8;
+  background: var(--pg-accent-soft);
+  color: var(--pg-accent);
 }
 .cmd-label {
   font-weight: 500;
@@ -215,18 +211,18 @@ function run(id: string) {
 }
 .cmd-id {
   font-size: 11px;
-  opacity: 0.52;
+  color: var(--pg-text-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .cmd-meta {
   font-size: 11px;
-  opacity: 0.65;
+  color: var(--pg-text-muted);
   flex-shrink: 0;
 }
 .cmd-empty {
   padding: 20px;
   text-align: center;
   font-size: 12.5px;
-  opacity: 0.6;
+  color: var(--pg-text-muted);
 }
 </style>

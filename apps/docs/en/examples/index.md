@@ -30,11 +30,12 @@ Benchmarking against AntV X6's **5 categories and 16 subcategories** plus Kaiyan
 
 ## Group
 
-| Category              | Kaiyang Example                                               | Capabilities Covered                                                                           |
-| :-------------------- | :------------------------------------------------------------ | :--------------------------------------------------------------------------------------------- |
-| Nested Groups & Zones | [Nested Groups & Zone Swimlanes](/en/examples/group-and-zone) | `group.toggle`, zoom auto-collapse, `zoneDimension` swimlanes & cross-zone fragments           |
-| Group Badges          | [Group Badges & Status Icons](/en/examples/group-badges)      | Node-aligned `attrs.badges`, `childrenCount`/`markCount`/`statusIcons`                         |
-| Title, Bounds & Edges | [Group Title, Bounds & Edges](/en/examples/group-advanced)    | 4-side titles & `vertical-lr` wrapping, group-to-group/node edges, bounds binding & drill-down |
+| Category                | Kaiyang Example                                                                  | Capabilities Covered                                                                                                          |
+| :---------------------- | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| Nested Groups & Zones   | [Nested Groups & Zone Swimlanes](/en/examples/group-and-zone)                    | `group.toggle`, zoom auto-collapse, `zoneDimension` swimlanes & cross-zone fragments                                          |
+| Group Badges            | [Group Badges & Status Icons](/en/examples/group-badges)                         | Node-aligned `attrs.badges`, `childrenCount`/`markCount`/`statusIcons`                                                        |
+| Title, Bounds & Edges   | [Group Title, Bounds & Edges](/en/examples/group-advanced)                       | 4-side titles & `vertical-lr` wrapping, group-to-group/node edges, bounds binding & drill-down                                |
+| Dual-Tone & Incremental | [Dual-Tone Groups & Incremental Patch](/en/examples/group-style-and-incremental) | Distinct header/body backgrounds, dividers & borders; atomic `graph.applyPatch` for groups, nodes & edges with 0 displacement |
 
 ## Edge
 

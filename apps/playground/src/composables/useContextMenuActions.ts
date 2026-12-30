@@ -117,15 +117,39 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     let curEdgeAnchorMode: 'edge' | 'center' = edgeAnchorMode.value;
     let isFlowHighlighted = false;
     let isFixedLod = false;
+    let isBatchFromCanvas = false;
+    let actionNodeIds: ElementId[] = [];
+    let groupHeaderFill: string | undefined;
+    let groupBodyFill: string | undefined;
+    let groupBorderColor: string | undefined;
 
     if (hit.kind === 'node' && hit.id && eng.state.getNode(hit.id)) {
       kind = 'node';
       const n = eng.state.getNode(hit.id)!;
-      targetLabel = n.label ?? n.id;
-      isPinned = Boolean(view?.pinned?.[n.id]);
+      const batchTargets = selNodes.includes(hit.id) && selNodes.length > 1 ? selNodes : [hit.id];
+      actionNodeIds = batchTargets;
+      targetLabel = batchTargets.length > 1 ? t('ctx.batchNodesTitle', { n: batchTargets.length }) : (n.label ?? n.id);
+      isPinned = batchTargets.every((id) => Boolean(view?.pinned?.[id]));
+      hasGroup = batchTargets.some((id) => Boolean(eng.state.getNode(id)?.groupId));
+      isFlowHighlighted = batchTargets.every((id) => Boolean(eng.state.getNode(id)?.attrs.flowHighlight));
+      isFixedLod = batchTargets.every((id) => {
+        const attrs = eng.state.getNode(id)?.attrs;
+        return Boolean(attrs?.fixedLod || attrs?.fixedSize);
+      });
+    } else if (hit.kind === 'canvas' && selNodes.length >= 2) {
+      // 批量选中多个节点时，在空白处右键直接弹出批量节点处理菜单（无需精准瞄准单个节点）
+      kind = 'node';
+      actionNodeIds = [...selNodes];
+      targetId = selNodes[0]!;
+      targetLabel = t('ctx.batchNodesTitle', { n: selNodes.length });
+      isBatchFromCanvas = true;
+      isPinned = selNodes.every((id) => Boolean(view?.pinned?.[id]));
       hasGroup = selNodes.some((id) => Boolean(eng.state.getNode(id)?.groupId));
-      isFlowHighlighted = Boolean(n.attrs.flowHighlight);
-      isFixedLod = Boolean(n.attrs.fixedLod || n.attrs.fixedSize);
+      isFlowHighlighted = selNodes.every((id) => Boolean(eng.state.getNode(id)?.attrs.flowHighlight));
+      isFixedLod = selNodes.every((id) => {
+        const attrs = eng.state.getNode(id)?.attrs;
+        return Boolean(attrs?.fixedLod || attrs?.fixedSize);
+      });
     } else if (
       (hit.kind === 'edge' || hit.kind === 'edge-label') &&
       hit.id &&
@@ -146,6 +170,26 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       targetLabel = g.label ?? g.id;
       isGroupCollapsed = eng.groups.getPhase(g.id).phase === 'collapsed';
       hasParentGroup = Boolean(g.parentId);
+      const attrs = g.attrs as Record<string, unknown>;
+      const gStyle = (attrs.style && typeof attrs.style === 'object' ? attrs.style : {}) as Record<string, unknown>;
+      groupHeaderFill =
+        typeof attrs.headerFill === 'string'
+          ? attrs.headerFill
+          : typeof gStyle.headerFill === 'string'
+            ? gStyle.headerFill
+            : undefined;
+      groupBodyFill =
+        typeof attrs.bodyFill === 'string'
+          ? attrs.bodyFill
+          : typeof gStyle.bodyFill === 'string'
+            ? gStyle.bodyFill
+            : undefined;
+      groupBorderColor =
+        typeof attrs.borderColor === 'string'
+          ? attrs.borderColor
+          : typeof gStyle.stroke === 'string'
+            ? gStyle.stroke
+            : undefined;
     } else {
       targetId = null;
     }
@@ -175,7 +219,9 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       clientY: payload.client.y,
       worldX: payload.world.x,
       worldY: payload.world.y,
-      selectedNodeCount: selNodes.length,
+      selectedNodeCount: kind === 'node' ? actionNodeIds.length : selNodes.length,
+      actionNodeIds,
+      actionSelectionKey: selNodes.join('\0'),
       isPinned,
       hasGroup,
       isGroupCollapsed,
@@ -190,6 +236,10 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       readonly: isReadonly.value,
       hiddenCount: hiddenInfo.nodes.length + hiddenInfo.groups.length,
       availableGroups: doc.groups.map((g) => ({ id: g.id, label: g.label ?? g.id })),
+      isBatchFromCanvas,
+      groupHeaderFill,
+      groupBodyFill,
+      groupBorderColor,
       pluginItems,
     };
   }
@@ -201,8 +251,15 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     const doc = eng.getDocument();
     const viewKey = eng.state.activeView;
     const view = doc.views[viewKey];
+    const curSelKey = selectedNodeIds.value.join('\0');
     const nodeTargets =
-      selectedNodeIds.value.length > 0 ? [...selectedNodeIds.value] : st.targetId ? [st.targetId] : [];
+      st.actionNodeIds && st.actionNodeIds.length > 0 && st.actionSelectionKey === curSelKey
+        ? [...st.actionNodeIds]
+        : selectedNodeIds.value.length > 0
+          ? [...selectedNodeIds.value]
+          : st.targetId
+            ? [st.targetId]
+            : [];
 
     if (action === 'plugin.menu' && typeof value === 'string') {
       const item = activePluginMenuItems.find((it) => it.id === value);
@@ -231,23 +288,51 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
         pin: st.isPinned ? null : { kind: 'hard', source: 'user' },
       });
       flashToast(st.isPinned ? '已取消节点位置固定' : '已固定节点位置');
-    } else if (action === 'node.duplicate' && st.targetId) {
-      const src = eng.state.getNode(st.targetId);
-      if (!src) return;
-      const newId = `${src.id}-copy-${nextDynamicIndex()}`;
-      const p = view?.positions[src.id] ?? [st.worldX, st.worldY];
+    } else if (action === 'node.duplicate' && nodeTargets.length > 0) {
+      const idMap = new Map<ElementId, ElementId>();
+      const addedNodes: ElementId[] = [];
       eng.transaction('ctx:node.duplicate', (apply) => {
-        apply({
-          op: 'node.add',
-          node: {
-            ...clonePlain(src as NodeRecord),
-            id: newId,
-            label: `${src.label ?? src.id} (副本)`,
-          },
-        });
-        apply({ op: 'position.set', view: viewKey, id: newId, value: [p[0] + 40, p[1] + 40] });
+        for (const tid of nodeTargets) {
+          const src = eng.state.getNode(tid);
+          if (!src) continue;
+          const newId = `${src.id}-copy-${nextDynamicIndex()}`;
+          idMap.set(src.id, newId);
+          addedNodes.push(newId);
+          const p = view?.positions[src.id] ?? [st.worldX, st.worldY];
+          apply({
+            op: 'node.add',
+            node: {
+              ...clonePlain(src as NodeRecord),
+              id: newId,
+              label: `${src.label ?? src.id} (副本)`,
+            },
+          });
+          apply({ op: 'position.set', view: viewKey, id: newId, value: [p[0] + 40, p[1] + 40] });
+        }
+        // 同时复制批次节点间的内部连线
+        if (idMap.size > 1) {
+          for (const e of doc.graph.edges) {
+            const newSrc = idMap.get(e.source);
+            const newTgt = idMap.get(e.target);
+            if (!newSrc || !newTgt) continue;
+            apply({
+              op: 'edge.add',
+              edge: {
+                ...clonePlain(e),
+                id: `${e.id}-copy-${nextDynamicIndex()}`,
+                source: newSrc,
+                target: newTgt,
+              },
+            });
+          }
+        }
       });
-      selectedIds.value = [newId];
+      if (addedNodes.length > 0) {
+        selectedIds.value = addedNodes;
+        flashToast(addedNodes.length > 1 ? `已批量复制 ${addedNodes.length} 个节点` : '已复制节点');
+      }
+    } else if (action === 'selection.clear') {
+      selectedIds.value = [];
     } else if (action === 'node.nhop') {
       handleRunNHop();
     } else if (action === 'node.toggleFlowHighlight') {
@@ -429,13 +514,54 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       });
       selectedIds.value = [];
     } else if (action === 'group.theme' && typeof value === 'string' && st.targetId) {
-      const [fill, stroke] = value.split('|');
-      if (fill && stroke) {
+      const parts = value.split('|');
+      const grp = eng.state.getGroup(st.targetId);
+      if (parts.length >= 4 && grp) {
+        const [headerFill, bodyFill, stroke, headerColor] = parts;
+        const nextAttrs = {
+          ...clonePlain(grp.attrs as Record<string, unknown>),
+          headerFill,
+          bodyFill,
+          borderColor: stroke,
+          borderStyle: 'solid',
+          headerColor,
+        };
+        eng.transaction('ctx:group.dualToneTheme', (apply) => {
+          apply({ op: 'group.update', id: grp.id, patch: { attrs: nextAttrs as never } });
+        });
         eng.execute('style.setOverride', {
           ids: [st.targetId],
-          props: { fill: { literal: fill }, stroke: { literal: stroke } },
+          props: { fill: { literal: bodyFill! }, stroke: { literal: stroke! } },
           merge: true,
         });
+      } else {
+        const [fill, stroke] = parts;
+        if (fill && stroke) {
+          eng.execute('style.setOverride', {
+            ids: [st.targetId],
+            props: { fill: { literal: fill }, stroke: { literal: stroke } },
+            merge: true,
+          });
+        }
+      }
+    } else if (
+      (action === 'group.headerFill' || action === 'group.bodyFill' || action === 'group.borderColor') &&
+      typeof value === 'string' &&
+      st.targetId
+    ) {
+      const grp = eng.state.getGroup(st.targetId);
+      if (grp) {
+        const key =
+          action === 'group.headerFill' ? 'headerFill' : action === 'group.bodyFill' ? 'bodyFill' : 'borderColor';
+        const nextAttrs = { ...clonePlain(grp.attrs as Record<string, unknown>), [key]: value };
+        eng.transaction(`ctx:${action}`, (apply) => {
+          apply({ op: 'group.update', id: grp.id, patch: { attrs: nextAttrs as never } });
+        });
+        if (action === 'group.bodyFill') {
+          eng.execute('style.setOverride', { ids: [grp.id], props: { fill: { literal: value } }, merge: true });
+        } else if (action === 'group.borderColor') {
+          eng.execute('style.setOverride', { ids: [grp.id], props: { stroke: { literal: value } }, merge: true });
+        }
       }
     } else if (action === 'group.rename' && st.targetId) {
       const cur = eng.state.getGroup(st.targetId);
@@ -512,7 +638,24 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       }
     } else if (action === 'style.reset') {
       const ids = st.kind === 'node' ? nodeTargets : st.targetId ? [st.targetId] : [];
-      if (ids.length > 0) eng.execute('style.setOverride', { ids, props: {}, merge: false });
+      if (ids.length > 0) {
+        eng.execute('style.setOverride', { ids, props: {}, merge: false });
+        if (st.kind === 'group' && st.targetId) {
+          const grp = eng.state.getGroup(st.targetId);
+          if (grp) {
+            const cleaned = clonePlain(grp.attrs as Record<string, unknown>);
+            delete cleaned.headerFill;
+            delete cleaned.bodyFill;
+            delete cleaned.borderColor;
+            delete cleaned.borderStyle;
+            delete cleaned.headerColor;
+            delete cleaned.headerDivider;
+            eng.transaction('ctx:group.resetBoxStyle', (apply) => {
+              apply({ op: 'group.update', id: grp.id, patch: { attrs: cleaned as never } });
+            });
+          }
+        }
+      }
     } else if (action === 'canvas.addNode') {
       const idx = nextDynamicIndex();
       const nodeId = `node-custom-${idx}`;

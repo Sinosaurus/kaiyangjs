@@ -217,16 +217,34 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     }
 
     if (nodesToRemove.length === 0 && edgesToRemove.size === 0) return removed;
+    const activeDoc = engine.getDocument();
+    const viewKeys = Object.keys(activeDoc.views);
     runOps('x6:removeCells', (apply) => {
       for (const eid of edgesToRemove) {
         const e = engine.state.getEdge(eid);
         if (e) {
           apply({ op: 'edge.remove', id: eid });
+          for (const vk of viewKeys) {
+            if (activeDoc.views[vk]?.edgeRoutes?.[eid]) {
+              apply({ op: 'route.set', view: vk, id: eid, value: null });
+            }
+          }
+          if (activeDoc.styles.overrides[eid]) {
+            apply({ op: 'style.override.set', id: eid, value: null });
+          }
           if (idSet.has(eid)) removed.push(e as EdgeRecord);
         }
       }
       for (const n of nodesToRemove) {
         apply({ op: 'node.remove', id: n.id });
+        for (const vk of viewKeys) {
+          const v = activeDoc.views[vk];
+          if (v?.positions[n.id]) apply({ op: 'position.set', view: vk, id: n.id, value: null });
+          if (v?.pinned[n.id]) apply({ op: 'pin.set', view: vk, id: n.id, value: null });
+        }
+        if (activeDoc.styles.overrides[n.id]) {
+          apply({ op: 'style.override.set', id: n.id, value: null });
+        }
         removed.push(n);
       }
     });
@@ -311,12 +329,14 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     addNode: (meta) => addNodes([meta])[0]!,
     addNodes,
     removeNode: (id) => {
+      if (!engine.state.getNode(id)) return null;
       const res = removeCells([id]);
       return res.length > 0 && 'groupId' in res[0]! ? (res[0] as NodeRecord) : null;
     },
     addEdge: (meta) => addEdges([meta])[0]!,
     addEdges,
     removeEdge: (id) => {
+      if (!engine.state.getEdge(id)) return null;
       const res = removeCells([id]);
       return res.length > 0 && 'source' in res[0]! ? (res[0] as EdgeRecord) : null;
     },
@@ -332,9 +352,24 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     resetCells(cells) {
       const doc = engine.getDocument();
       const viewKey = engine.state.activeView;
+      const viewKeys = Object.keys(doc.views);
       runOps('x6:resetCells', (apply) => {
-        for (const e of doc.graph.edges) apply({ op: 'edge.remove', id: e.id });
-        for (const n of doc.graph.nodes) apply({ op: 'node.remove', id: n.id });
+        for (const e of doc.graph.edges) {
+          apply({ op: 'edge.remove', id: e.id });
+          for (const vk of viewKeys) {
+            if (doc.views[vk]?.edgeRoutes?.[e.id]) apply({ op: 'route.set', view: vk, id: e.id, value: null });
+          }
+          if (doc.styles.overrides[e.id]) apply({ op: 'style.override.set', id: e.id, value: null });
+        }
+        for (const n of doc.graph.nodes) {
+          apply({ op: 'node.remove', id: n.id });
+          for (const vk of viewKeys) {
+            const v = doc.views[vk];
+            if (v?.positions[n.id]) apply({ op: 'position.set', view: vk, id: n.id, value: null });
+            if (v?.pinned[n.id]) apply({ op: 'pin.set', view: vk, id: n.id, value: null });
+          }
+          if (doc.styles.overrides[n.id]) apply({ op: 'style.override.set', id: n.id, value: null });
+        }
         const nodes: X6NodeMetadata[] = [];
         const edges: X6EdgeMetadata[] = [];
         for (const c of cells) {

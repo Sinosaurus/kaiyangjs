@@ -13,10 +13,13 @@ export interface CollabTransport {
   onPeerLeave(cb: (clientId: ClientId) => void): Disposable;
   onConnectionChange(cb: (online: boolean) => void): Disposable;
   getOnlineClientIds(): ClientId[];
+  /** 可选：返回仅包含可写角色（editor/admin）的在线客户端列表，避免只读 viewer 锁死确定性自愈选举 */
+  getWritableOnlineClientIds?(): ClientId[];
 }
 
 interface HubPeer {
   clientId: ClientId;
+  role: CollabRole;
   online: boolean;
   updateListeners: Set<(update: CrdtUpdate, fromClientId: ClientId) => void>;
   presenceListeners: Set<(state: PresenceState) => void>;
@@ -41,9 +44,10 @@ export class InMemoryCollabHub {
   private bufferedMode = false;
   private packetBuffer: BufferedPacket[] = [];
 
-  createTransport(clientId: ClientId): CollabTransport {
+  createTransport(clientId: ClientId, opts?: { role?: CollabRole }): CollabTransport {
     const peer: HubPeer = {
       clientId,
+      role: opts?.role ?? 'editor',
       online: false,
       updateListeners: new Set(),
       presenceListeners: new Set(),
@@ -120,6 +124,14 @@ export class InMemoryCollabHub {
         const ids: ClientId[] = [];
         for (const p of this.peers.values()) {
           if (p.online) ids.push(p.clientId);
+        }
+        ids.sort();
+        return ids;
+      },
+      getWritableOnlineClientIds: () => {
+        const ids: ClientId[] = [];
+        for (const p of this.peers.values()) {
+          if (p.online && p.role !== 'viewer') ids.push(p.clientId);
         }
         ids.sort();
         return ids;

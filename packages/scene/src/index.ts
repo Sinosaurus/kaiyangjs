@@ -137,8 +137,10 @@ export { computeNodePortsLayout, resolveNodePortPoint, rotatePointAround, type R
 
 export {
   computeGroupTitleLayout,
+  parseGroupBoxStyle,
   parseGroupTitleStyle,
   wrapGroupTitleText,
+  type GroupBoxStyleConfig,
   type GroupTitleLayoutResult,
   type GroupTitlePosition,
   type GroupTitleStyleConfig,

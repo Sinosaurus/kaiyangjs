@@ -8,9 +8,9 @@
 
 ```ts
 export interface ViewportState {
-  /** 画布水平平移偏移量（屏幕 CSS px） */
+  /** 视口左上角对应的世界坐标 X（-tx / zoom，单位 wu） */
   x: number;
-  /** 画布垂直平移偏移量（屏幕 CSS px） */
+  /** 视口左上角对应的世界坐标 Y（-ty / zoom，单位 wu） */
   y: number;
   /** 当前缩放倍率，钳位范围 [0.08, 3.5] */
   zoom: number;
@@ -122,7 +122,7 @@ const screenPt = worldToScreen({ x: 320, y: 180 });
 const worldPt = screenToWorld({ x: 120, y: 80 });
 ```
 
-在画布外部也可基于当前相机状态 `{ tx, ty, zoom }`（来自 `getSceneMetrics().camera` 或 `engine.viewport.getState()`）自行换算：
+在画布外部也可基于当前相机状态 `{ tx, ty, zoom }`（来自 `getSceneMetrics().camera`，或由 `engine.viewport.getState()` 按 `tx = -vp.x * vp.zoom`、`ty = -vp.y * vp.zoom` 换算）自行转换：
 
 ```ts
 // 世界坐标 -> 画布屏幕坐标

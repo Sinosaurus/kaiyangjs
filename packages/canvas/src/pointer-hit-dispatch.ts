@@ -218,8 +218,17 @@ export function tryStartHandleInteraction(args: HandleInteractionStartArgs): boo
     const ov = doc.views[doc.activeView]?.edgeRoutes?.[hit.id];
     const idx = hit.index ?? 0;
     const smooth = idx === -1 ? ov?.mode !== 'straight' : (ov?.bends?.[idx]?.smooth ?? true);
+    const bendHandle = snap.handles.find((h) => h.kind === 'edge-bend' && h.id === hit.id && (h.index ?? 0) === idx);
+    const meta = snap.edgeMeta.get(hit.id);
+    // auto-curve 首次拖动中点手柄时以当前控制点为起点，避免按下瞬间曲线从弦外跳向中点
+    const initialWorld =
+      idx === -1 && ov?.mode !== 'straight' && meta?.mode === 'auto-curve' && meta.arrowFrom
+        ? { x: meta.arrowFrom.x, y: meta.arrowFrom.y }
+        : bendHandle
+          ? { x: bendHandle.pos.x, y: bendHandle.pos.y }
+          : ix.downWorld;
     ix.dragMode = 'bend';
-    ix.draggingBend = { edgeId: hit.id, index: idx, previewWorld: ix.downWorld, smooth };
+    ix.draggingBend = { edgeId: hit.id, index: idx, previewWorld: initialWorld, smooth };
     return true;
   }
 

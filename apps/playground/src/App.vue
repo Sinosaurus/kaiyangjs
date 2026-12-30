@@ -34,6 +34,7 @@ import TacticalPlotDock from './components/TacticalPlotDock.vue';
 import VisibilityPanel from './components/VisibilityPanel.vue';
 import View3DControls from './components/View3DControls.vue';
 import StageOverlays from './components/StageOverlays.vue';
+import CanvasToolDock from './components/CanvasToolDock.vue';
 import ToolbarEditAnalyzeMenus from './components/ToolbarEditAnalyzeMenus.vue';
 import ToolbarExportSettings from './components/ToolbarExportSettings.vue';
 import ToolbarLayoutMenu from './components/ToolbarLayoutMenu.vue';
@@ -452,12 +453,14 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
   />
   <div v-else class="workbench" :class="themeId === 'light' ? 'is-light' : 'is-dark'">
     <header class="toolbar">
-      <div class="brand">
-        <span class="dot"></span>
-        <strong>Kaiyang</strong>
+      <div class="topbar-left">
+        <div class="brand-mark">
+          <span class="brand-glyph" aria-hidden="true"></span>
+          <span>Kaiyang</span>
+        </div>
+        <span class="topbar-sep"></span>
         <select
-          class="menu-select"
-          style="max-width: 185px; height: 26px; font-size: 12px"
+          class="scenario-select"
           :value="activeScenario"
           :title="t('scenario.switchTitle')"
           @change="switchDemoScenario(($event.target as HTMLSelectElement).value as DemoScenarioId)"
@@ -467,6 +470,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           </option>
         </select>
         <div class="search-box">
+          <UiIcon name="search" :size="13" class="search-icon" />
           <input v-model="searchQuery" type="text" :placeholder="t('search.placeholder')" />
           <ul v-if="searchResults.length > 0" class="search-dropdown">
             <li v-for="hit in searchResults" :key="`${hit.kind}:${hit.id}`" @click="handleSelectSearchHit(hit)">
@@ -478,126 +482,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         </div>
       </div>
 
-      <div class="controls">
-        <div class="btn-group" role="group" :aria-label="t('mode.select')">
-          <button
-            type="button"
-            :class="{ accent: interactionMode === 'select' }"
-            :title="t('mode.selectTitle')"
-            @click="interactionMode = 'select'"
-          >
-            <UiIcon name="cursor" :size="13" /><span>{{ t('mode.select') }}</span>
-          </button>
-          <button
-            type="button"
-            :class="{ accent: interactionMode === 'pan' }"
-            :title="t('mode.panTitle')"
-            @click="interactionMode = 'pan'"
-          >
-            <UiIcon name="hand" :size="13" /><span>{{ t('mode.pan') }}</span>
-          </button>
-          <button
-            type="button"
-            :disabled="isReadonly"
-            :class="{ accent: interactionMode === 'connect' }"
-            :title="t('mode.connectTitle')"
-            @click="interactionMode = 'connect'"
-          >
-            <UiIcon name="route" :size="13" /><span>{{ t('mode.connect') }}</span>
-          </button>
-        </div>
-
-        <div class="btn-group" role="group">
-          <button type="button" :disabled="!canUndo || isReadonly" title="⌘Z" @click="handleUndo">
-            <UiIcon name="undo" :size="13" /><span>{{ t('history.undo') }}</span>
-          </button>
-          <button type="button" :disabled="!canRedo || isReadonly" title="⇧⌘Z" @click="handleRedo">
-            <UiIcon name="redo" :size="13" /><span>{{ t('history.redo') }}</span>
-          </button>
-          <button type="button" :title="t('history.fitTitle')" @click="topoViewRef?.fitView?.()">
-            <UiIcon name="fit" :size="13" /><span>{{ t('history.fit') }}</span>
-          </button>
-          <button
-            type="button"
-            :class="{ accent: focusMode }"
-            :title="t('toolbar.focusModeTitle')"
-            @click="
-              focusMode = !focusMode;
-              flashToast(
-                locale === 'en-US'
-                  ? focusMode
-                    ? 'Focus Isolation enabled: hover or select to spotlight 1-hop neighborhood'
-                    : 'Focus Isolation disabled'
-                  : focusMode
-                    ? '已开启焦点隔离模式：悬停/选中元素可仅聚焦 1 跳链路'
-                    : '已关闭焦点隔离模式'
-              );
-            "
-          >
-            <UiIcon name="target" :size="13" /><span>{{ t('toolbar.focusMode') }}</span>
-          </button>
-          <button
-            type="button"
-            :class="{ accent: macroConstellation }"
-            :title="t('toolbar.macroTitle')"
-            @click="
-              macroConstellation = !macroConstellation;
-              flashToast(
-                locale === 'en-US'
-                  ? macroConstellation
-                    ? 'Macro Constellation enabled: L0 cluster bubbles + cross-cluster bundling + visual escape'
-                    : 'Switched back to standard full rendering mode'
-                  : macroConstellation
-                    ? '已开启宏观星图模式：L0 聚簇星云 + 跨簇边捆绑 + 视觉逃逸'
-                    : '已切换为标准全量渲染模式'
-              );
-            "
-          >
-            <UiIcon name="sparkle" :size="13" /><span>{{ t('toolbar.macro') }}</span>
-          </button>
-          <button
-            type="button"
-            :class="{ accent: showTacticalDock || tacticalPlots.length > 0 }"
-            :title="t('toolbar.tacticalTitle')"
-            @click="toggleTacticalDock"
-          >
-            <UiIcon name="pin" :size="13" /><span
-              >{{ t('toolbar.tactical') }}{{ tacticalPlots.length ? ` (${tacticalPlots.length})` : '' }}</span
-            >
-          </button>
-          <button
-            type="button"
-            :class="{ accent: viewMode === '2.5d' }"
-            :title="t('toolbar.view25dTitle')"
-            @click="toggleViewMode25D"
-          >
-            <UiIcon name="layout" :size="13" /><span>{{
-              viewMode === '2.5d' ? t('toolbar.view25dActive') : t('toolbar.view25d')
-            }}</span>
-          </button>
-        </div>
-
-        <div v-if="flowAnim" class="btn-group" role="group">
-          <span class="grp-label">{{
-            t('flow.label', { cur: flowAnim.currentStep + 1, total: flowAnim.steps.length })
-          }}</span>
-          <button type="button" :title="t('flow.prev')" @click="stepFlow(-1)">◀</button>
-          <button
-            type="button"
-            class="accent"
-            :title="flowPlaying ? t('flow.pause') : t('flow.play')"
-            @click="toggleFlowPlay"
-          >
-            <UiIcon :name="flowPlaying ? 'pause' : 'play'" :size="12" />
-          </button>
-          <button type="button" :title="t('flow.next')" @click="stepFlow(1)">▶</button>
-          <button type="button" class="warn" :title="t('flow.stop')" @click="stopFlowAnimation">
-            <UiIcon name="stop" :size="12" />
-          </button>
-        </div>
-
-        <span class="toolbar-divider"></span>
-
+      <nav class="topbar-center" aria-label="Workbench menus">
         <ToolbarLayoutMenu
           :open-menu="openMenu"
           :is-readonly="isReadonly"
@@ -705,10 +590,12 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           @restore-demo="restoreDemoTopology"
           @open-help="showHelpModal = true"
         />
+      </nav>
 
+      <div class="topbar-right">
         <button
           type="button"
-          class="cmd-trigger-btn"
+          class="cmd-trigger-btn is-kbd"
           :title="t('toolbar.cmdPaletteTitle')"
           @click="
             showCommandPalette = true;
@@ -724,9 +611,8 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           :title="showInspector ? t('toolbar.inspectorCloseTitle') : t('toolbar.inspectorOpenTitle')"
           @click="showInspector = !showInspector"
         >
-          <UiIcon name="info" :size="13" /><span>{{
-            selectedPrimaryDetail ? t('toolbar.properties') : t('toolbar.inspector')
-          }}</span>
+          <UiIcon name="info" :size="13" />
+          <span>{{ selectedPrimaryDetail ? t('toolbar.properties') : t('toolbar.inspector') }}</span>
         </button>
       </div>
     </header>
@@ -837,6 +723,57 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
       <div v-if="toastMessage || analysisSummary" class="toast-banner">
         <span>{{ toastMessage || analysisSummary }}</span>
       </div>
+
+      <CanvasToolDock
+        :light="themeId === 'light'"
+        :interaction-mode="interactionMode"
+        :is-readonly="isReadonly"
+        :can-undo="canUndo"
+        :can-redo="canRedo"
+        :focus-mode="focusMode"
+        :macro-constellation="macroConstellation"
+        :show-tactical-dock="showTacticalDock"
+        :tactical-count="tacticalPlots.length"
+        :view-mode="viewMode"
+        :flow-active="Boolean(flowAnim)"
+        :flow-current-step="flowAnim?.currentStep ?? 0"
+        :flow-total-steps="flowAnim?.steps.length ?? 0"
+        :flow-playing="flowPlaying"
+        :t="t"
+        @update:interaction-mode="interactionMode = $event"
+        @undo="handleUndo"
+        @redo="handleRedo"
+        @fit-view="topoViewRef?.fitView?.()"
+        @toggle-focus="
+          focusMode = !focusMode;
+          flashToast(
+            locale === 'en-US'
+              ? focusMode
+                ? 'Focus Isolation enabled: hover or select to spotlight 1-hop neighborhood'
+                : 'Focus Isolation disabled'
+              : focusMode
+                ? '已开启焦点隔离模式：悬停/选中元素可仅聚焦 1 跳链路'
+                : '已关闭焦点隔离模式'
+          );
+        "
+        @toggle-macro="
+          macroConstellation = !macroConstellation;
+          flashToast(
+            locale === 'en-US'
+              ? macroConstellation
+                ? 'Macro Constellation enabled: L0 cluster bubbles + cross-cluster bundling + visual escape'
+                : 'Switched back to standard full rendering mode'
+              : macroConstellation
+                ? '已开启宏观星图模式：L0 聚簇星云 + 跨簇边捆绑 + 视觉逃逸'
+                : '已切换为标准全量渲染模式'
+          );
+        "
+        @toggle-tactical="toggleTacticalDock"
+        @toggle-view-25d="toggleViewMode25D"
+        @flow-step="stepFlow"
+        @flow-toggle-play="toggleFlowPlay"
+        @flow-stop="stopFlowAnimation"
+      />
 
       <StageOverlays
         :light="themeId === 'light'"

@@ -41,7 +41,8 @@ export function computeMinimapProjection(input: MinimapInput): MinimapProjection
   let maxX = input.includeViewportInBounds === false ? -Infinity : vpWorld.x + vpWorld.width;
   let maxY = input.includeViewportInBounds === false ? -Infinity : vpWorld.y + vpWorld.height;
 
-  for (const n of input.nodes) {
+  const finiteNodes = input.nodes.filter((n) => Number.isFinite(n.x) && Number.isFinite(n.y));
+  for (const n of finiteNodes) {
     const hw = (n.width ?? 164) * 0.5;
     const hh = (n.height ?? 64) * 0.5;
     minX = Math.min(minX, n.x - hw);
@@ -50,12 +51,20 @@ export function computeMinimapProjection(input: MinimapInput): MinimapProjection
     maxY = Math.max(maxY, n.y + hh);
   }
   for (const z of input.zones ?? []) {
+    if (
+      !Number.isFinite(z.frame.x) ||
+      !Number.isFinite(z.frame.y) ||
+      !Number.isFinite(z.frame.width) ||
+      !Number.isFinite(z.frame.height)
+    ) {
+      continue;
+    }
     minX = Math.min(minX, z.frame.x);
     minY = Math.min(minY, z.frame.y);
     maxX = Math.max(maxX, z.frame.x + z.frame.width);
     maxY = Math.max(maxY, z.frame.y + z.frame.height);
   }
-  if (!Number.isFinite(minX)) {
+  if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
     minX = vpWorld.x;
     minY = vpWorld.y;
     maxX = vpWorld.x + vpWorld.width;
@@ -82,7 +91,7 @@ export function computeMinimapProjection(input: MinimapInput): MinimapProjection
     scale,
     offsetX,
     offsetY,
-    nodes: input.nodes.map((n) => {
+    nodes: finiteNodes.map((n) => {
       const w = n.width ?? 164;
       const h = n.height ?? 64;
       return {

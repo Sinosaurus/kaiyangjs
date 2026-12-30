@@ -128,4 +128,33 @@ describe('@kaiyangjs/plugin-legend-filter 安全编译、ReDoS 50ms 超时与 N 
     expect(res.hiddenNodes.has('n1')).toBe(true);
     expect(res.matchedNodes.has('n2')).toBe(true);
   });
+
+  it('rejects non-capturing/optional/wildcard ReDoS patterns, executes regex clauses, and avoids null/empty numeric coercion', () => {
+    expect(() => assertSafeRegex('(?:a|a)+')).toThrow('E_SEMANTIC');
+    expect(() => assertSafeRegex('(a?)+')).toThrow('E_SEMANTIC');
+    expect(() => assertSafeRegex('(.|a)+')).toThrow('E_SEMANTIC');
+
+    const doc = createMinimalDocument({
+      graph: {
+        attrsPolicy: 'collab',
+        nodes: [
+          { id: 'n1', type: 'card', label: 'core-01', groupId: null, attrs: { cpu: 5 } },
+          { id: 'n2', type: 'card', label: 'edge-02', groupId: null, attrs: { cpu: '' } },
+          { id: 'n3', type: 'card', label: 'agg-03', groupId: null, attrs: { cpu: null } },
+        ],
+        edges: [],
+      },
+    });
+    const rxRes = evaluateTopologyFilter(doc, {
+      clauses: [{ path: 'label', op: 'regex', value: '^core-\\d+$' }],
+      unmatchedBehavior: 'hide',
+    });
+    expect(Array.from(rxRes.matchedNodes)).toEqual(['n1']);
+
+    const ltRes = evaluateTopologyFilter(doc, {
+      clauses: [{ path: 'attrs.cpu', op: 'lt', value: 10 }],
+      unmatchedBehavior: 'hide',
+    });
+    expect(Array.from(ltRes.matchedNodes)).toEqual(['n1']);
+  });
 });

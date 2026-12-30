@@ -6,9 +6,9 @@ Covers Kaiyang's camera model, pan/zoom gestures, programmatic transitions, coor
 
 ```ts
 export interface ViewportState {
-  /** Horizontal pan offset (screen CSS px) */
+  /** World-space X coordinate of the viewport top-left corner (-tx / zoom, in wu) */
   x: number;
-  /** Vertical pan offset (screen CSS px) */
+  /** World-space Y coordinate of the viewport top-left corner (-ty / zoom, in wu) */
   y: number;
   /** Zoom scale factor, clamped to [0.08, 3.5] by default */
   zoom: number;

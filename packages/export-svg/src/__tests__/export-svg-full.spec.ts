@@ -542,8 +542,10 @@ describe('export-svg comprehensive unit suite', () => {
     expect(svg).toMatch(/data-edge-id="e-straight" d="M [^"]+ L [^"]+"/);
     expect(svg).toContain('straight-lbl');
     expect(svg).toContain('stroke-dasharray="6,3"');
-    expect(svg).toContain('marker-start="url(#topo-arrow)"');
-    expect(svg).toContain('marker-end="url(#topo-arrow)"');
+    // 彩色连线生成匹配其颜色的独立 marker，确保箭头颜色与连线一致而非写死默认灰色
+    expect(svg).toMatch(/<marker id="topo-arrow-\d+"[^>]*><path [^>]*fill="#38bdf8"/);
+    expect(svg).toMatch(/data-edge-id="e-curve"[^>]*marker-start="url\(#topo-arrow-\d+\)"/);
+    expect(svg).toMatch(/data-edge-id="e-curve"[^>]*marker-end="url\(#topo-arrow-\d+\)"/);
     expect(svg).toMatch(/data-edge-id="e-curve" d="M [^"]+ Q [^"]+"/);
     expect(svg).toContain('data-edge-id="e-ortho"');
     expect(svg).toMatch(/data-edge-id="e-bends" d="M [^"]+ Q [^"]+"/);

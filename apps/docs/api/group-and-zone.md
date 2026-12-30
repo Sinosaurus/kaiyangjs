@@ -68,6 +68,21 @@ const group = {
 
 分组 `attrs` 支持与节点一致的 `badges` 数组，以及 `childrenCount`、`markCount`、`statusIcons`、`statusColors` 语义状态角标集合。无论分组处于**展开外框态**还是**折叠聚合卡片态**，角标均会自动渲染在对应角位并支持点击命中。
 
+## 分组盒模型双色样式（标题区 / 主体区）
+
+通过 `group.attrs`（或嵌套于 `attrs.style` / `attrs.titleStyle`）自定义分组容器的双色背景与边框（参见 [分组双色样式与原子增量追加示例](/examples/group-style-and-incremental)），Canvas2D、WebGL2 与零 DOM SVG 导出均通过 `parseGroupBoxStyle` 同构渲染：
+
+| 字段                                         | 类型                              | 默认值                             | 说明                                                          |
+| :------------------------------------------- | :-------------------------------- | :--------------------------------- | :------------------------------------------------------------ |
+| `headerFill` / `titleStyle.background`       | `string`                          | 无（与主体同色）                   | 标题区域背景色（兼容 `top`/`bottom`/`left`/`right` 四向停靠） |
+| `bodyFill` / `style.bodyFill` / `background` | `string`                          | 主题 `color.group.bg`              | 标题区域以外的剩余主体区域背景色                              |
+| `headerDivider` / `titleStyle.divider`       | `boolean \| string`               | 配置 `headerFill` 时默认随边框色   | 标题区与主体区之间的 1px 分隔线颜色；传 `false` 关闭分隔线    |
+| `headerColor` / `titleStyle.color`           | `string`                          | 主题 `color.group.header`          | 标题文字颜色                                                  |
+| `borderColor` / `style.stroke`               | `string`                          | 主题 `color.group.border`          | 外框描边颜色                                                  |
+| `borderWidth` / `style.strokeWidth`          | `number`                          | `1.4`                              | 外框描边宽度                                                  |
+| `borderStyle` / `dashed`                     | `'solid' \| 'dashed' \| 'dotted'` | 配置 `headerFill` 时默认 `'solid'` | 外框线型                                                      |
+| `borderRadius` / `cornerRadius`              | `number`                          | `6`（Canvas）/ `10`（SVG）         | 外框圆角半径（标题区背景自动裁剪贴合圆角）                    |
+
 ## 分组绑定 / 解绑悬浮工具条
 
 当 `<TopoView :show-group-bind-toolbar="true" />`（默认开启）且画布处于可编辑状态时：

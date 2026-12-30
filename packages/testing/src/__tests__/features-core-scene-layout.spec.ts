@@ -687,10 +687,13 @@ describe('Core / Scene / Layout feature regression suite', () => {
     });
 
     const ir = buildSceneFrameIR(engine.getDocument(), engine.theme.getCurrent());
-    expect(ir.edges.find((e) => e.id === 'e-straight')?.svgPath).toBe('M 0.0 0.0 L 300.0 0.0');
+    // 边端点自动裁切至节点外轮廓（164×64 + 1px margin），防止 SVG 导出时箭头被不透明节点卡片遮挡
+    expect(ir.edges.find((e) => e.id === 'e-straight')?.svgPath).toBe('M 83.0 0.0 L 217.0 0.0');
     expect(ir.edges.find((e) => e.id === 'e-curve')?.svgPath).toContain(' Q ');
     expect(ir.edges.find((e) => e.id === 'e-ortho')?.svgPath).toMatch(/^M .* L /);
-    expect(ir.edges.find((e) => e.id === 'e-bends')?.svgPath).toBe('M 0.0 0.0 L 150.0 60.0 L 300.0 0.0');
+    expect(ir.edges.find((e) => e.id === 'e-bends')?.svgPath).toMatch(
+      /^M \d+\.\d+ \d+\.\d+ L 150\.0 60\.0 L \d+\.\d+ \d+\.\d+$/
+    );
     expect(ir.edges.find((e) => e.id === 'e-self')?.svgPath).toContain(' C ');
   });
 

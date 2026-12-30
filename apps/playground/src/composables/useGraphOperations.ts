@@ -258,9 +258,19 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
       selectedNodeIds.value[0] ?? (eng.state.getNode('sw-core-01') ? 'sw-core-01' : doc.graph.nodes[0]?.id);
     if (!anchorId) return;
     const anchorPos = doc.views[doc.activeView]?.positions[anchorId] ?? [400, 260];
+    // 计算现有节点右侧安全空白区，避免增量新分组包裹/遮挡原有分组（原有节点 0 位移）
+    let maxExistingX = anchorPos[0];
+    for (const p of Object.values(doc.views[doc.activeView]?.positions ?? {})) {
+      if (p && Number.isFinite(p[0]) && p[0] > maxExistingX) maxExistingX = p[0];
+    }
+    const baseSpawnX = maxExistingX + 260;
+    const baseSpawnY = anchorPos[1] - 110;
+    const batchIdx = nextDynamicIndex();
+    const newGroupId = `grp-inc-${batchIdx}`;
     const addedIds: ElementId[] = [];
     const upsertNodes = [];
     const upsertEdges = [];
+    const positionsMap: Record<string, [number, number]> = {};
     for (let i = 0; i < 3; i++) {
       const idx = nextDynamicIndex();
       const nid = `node-inc-${idx}`;
@@ -269,7 +279,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
         id: nid,
         type: 'device-card',
         label: `增量节点-${idx}`,
-        groupId: null,
+        groupId: newGroupId,
         attrs: {
           deviceType: 'server',
           mgmtIp: `10.10.50.${10 + idx}`,
@@ -288,29 +298,59 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
         label: '10GE',
         attrs: { bandwidth: '10G' },
       });
+      positionsMap[nid] = [baseSpawnX, baseSpawnY + i * 110];
     }
-    eng.execute('graph.applyPatch', {
-      upsertNodes,
-      upsertEdges,
-      attrsMerge: 'deep-merge',
-      cascade: 'remove-edges',
-    });
-    eng.execute('node.setPosition', {
-      positions: addedIds.map((id) => ({ id, value: [anchorPos[0], anchorPos[1]] as [number, number] })),
-    });
+    // 单事务原子增量新增：同时追加分组、节点、连线与安全空闲区坐标（原有节点 0 位移）
+    eng.execute(
+      'graph.applyPatch',
+      {
+        upsertGroups: [
+          {
+            id: newGroupId,
+            parentId: null,
+            label: `增量分组-${batchIdx}`,
+            type: 'default-group',
+            attrs: {
+              headerFill: 'rgba(14, 165, 233, 0.16)',
+              bodyFill: 'rgba(14, 165, 233, 0.04)',
+              borderColor: '#0ea5e9',
+              borderStyle: 'solid',
+              borderRadius: 10,
+            },
+            expandPolicy: {
+              mode: 'manual',
+              expandPx: 480,
+              collapsePx: 320,
+              manualStickiness: 'ancestor-collapse',
+            },
+            aggregateEdges: 'merge-by-type',
+            emptyPolicy: 'keep',
+          },
+        ],
+        upsertNodes,
+        upsertEdges,
+        positions: positionsMap,
+        attrsMerge: 'deep-merge',
+        cascade: 'remove-edges',
+      },
+      { txLabel: 'graph:incremental-add-batch' }
+    );
     const nextPos = runDocumentIncrementalLayout(eng.getDocument(), {
       targetIds: addedIds,
       treatTargetsAsNew: true,
     });
     const positions = Object.entries(nextPos).map(([id, value]) => ({ id, value }));
     if (positions.length > 0) {
-      eng.execute('node.setPosition', { positions }, { txLabel: 'layout:incremental-add' });
+      // 仅当增量布局未将节点拉回原分组包围盒时采纳，否则保持安全列坐标
+      const minNextX = Math.min(...positions.map((p) => p.value[0]));
+      if (minNextX >= maxExistingX + 120) {
+        eng.execute('node.setPosition', { positions }, { txLabel: 'layout:incremental-add' });
+      }
     }
     selectedIds.value = addedIds;
     revisionTick.value += 1;
-    flashToast(
-      `已在「${eng.state.getNode(anchorId)?.label ?? anchorId}」旁新增 3 个节点并完成增量布局（原有节点 0 位移）`
-    );
+    topoViewRef.value?.fitView?.({ animate: true, durationMs: 280 });
+    flashToast(`已在「${eng.state.getNode(anchorId)?.label ?? anchorId}」旁原子新增分组与 3 个节点（原有节点 0 位移）`);
   }
 
   function handleSimulatePrivateAiLayout() {
@@ -440,6 +480,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
         if (prev?.anchorMode) anchorExtras.anchorMode = prev.anchorMode;
         if (prev?.sourceAnchor) anchorExtras.sourceAnchor = prev.sourceAnchor;
         if (prev?.targetAnchor) anchorExtras.targetAnchor = prev.targetAnchor;
+        if (prev?.labelPosition) anchorExtras.labelPosition = prev.labelPosition;
 
         let route: EdgeRouteOverride | null = null;
         if (style === 'auto-curve') {
@@ -450,14 +491,15 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
           route = {
             mode: 'orthogonal',
             orthoOffset: prev?.mode === 'orthogonal' ? (prev.orthoOffset ?? 0) : 0,
-            cornerRadius: 6,
+            cornerRadius: prev?.cornerRadius ?? 6,
+            ...(prev?.mode === 'orthogonal' && prev.bends ? { bends: prev.bends } : {}),
             ...anchorExtras,
           };
         } else if (style === 'sharp-polyline') {
           const prevBends =
             prev?.mode === 'manual-bends' && prev.bends && prev.bends.length > 0
               ? prev.bends.map((b) => ({ ...b, smooth: false }))
-              : [{ t: 0.5, n: 32, smooth: false }];
+              : [{ t: 0.5, n: 0, smooth: false }];
           route = { mode: 'manual-bends', bends: prevBends, ...anchorExtras };
         }
         apply({ op: 'route.set', view: viewKey, id: eid, value: route });

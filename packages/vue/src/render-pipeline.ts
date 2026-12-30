@@ -114,6 +114,13 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
       window.clearTimeout(c2dSnapshotTimer);
       c2dSnapshotTimer = 0;
     }
+    if (isGpuFrozen && isElementVisible) {
+      // 可见实例收到数据/样式变更时解除静态快照冻结，恢复实时 Canvas2D 或重新申请 WebGL2 上下文
+      isGpuFrozen = false;
+      if (rendererPref !== 'canvas2d') {
+        getSharedGpuContextManager().acquire(managedGpuInstance);
+      }
+    }
   };
 
   const getFlowPhase = () => flowPhase;
@@ -130,6 +137,12 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
   const markCameraInteracting = () => {
     lastActiveTs = Date.now();
     isCameraInteracting = true;
+    if (isGpuFrozen && isElementVisible) {
+      isGpuFrozen = false;
+      if (rendererPref !== 'canvas2d') {
+        getSharedGpuContextManager().acquire(managedGpuInstance);
+      }
+    }
     if (c2dInteractTimer) window.clearTimeout(c2dInteractTimer);
     c2dInteractTimer = window.setTimeout(() => {
       c2dInteractTimer = 0;

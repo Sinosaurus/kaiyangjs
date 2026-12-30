@@ -63,6 +63,10 @@ export class AsyncLayoutScheduler {
     this.intervening = [];
   }
 
+  dispose(): void {
+    this.cancelActive();
+  }
+
   async scheduleIncremental(
     req: LayoutRequest,
     state: EngineStateReadonly,
@@ -105,7 +109,7 @@ export class AsyncLayoutScheduler {
     this.activeSignal = null;
     this.intervening = [];
 
-    if (state.activeView !== req.viewKey) {
+    if (state.activeView !== req.viewKey || state.revision < req.baseRevision) {
       return {
         jobId,
         status: 'stale-view',

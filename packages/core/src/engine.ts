@@ -286,6 +286,58 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     }
   };
 
+  const reconcileRuntimeAfterChangeSet = (cs: ChangeSet): void => {
+    let themeChanged = false;
+    let viewChangedFrom: string | null | undefined;
+    let viewChangedTo: string | null | undefined;
+
+    for (const { op } of cs.ops) {
+      if (op.op === 'group.add') {
+        if (!groupRuntime.has(op.group.id)) {
+          const v = txEngine.state.getView(txEngine.state.activeView);
+          const persisted = v?.groupUi?.[op.group.id]?.state;
+          groupRuntime.set(op.group.id, {
+            phase: persisted ?? 'expanded',
+            control: persisted ? (persisted === 'expanded' ? 'manual-expanded' : 'manual-collapsed') : 'auto',
+          });
+        }
+      } else if (op.op === 'group.remove') {
+        groupRuntime.delete(op.id);
+      } else if (op.op === 'groupUi.set') {
+        const nextState = op.value?.state;
+        const cur = groupRuntime.get(op.id) ?? { phase: 'expanded' as GroupPhase, control: 'auto' as GroupControl };
+        const next: { phase: GroupPhase; control: GroupControl } =
+          nextState === 'expanded'
+            ? { phase: 'expanded', control: 'manual-expanded' }
+            : nextState === 'collapsed'
+              ? { phase: 'collapsed', control: 'manual-collapsed' }
+              : { phase: cur.phase, control: 'auto' };
+        if (next.phase !== cur.phase || next.control !== cur.control) {
+          groupRuntime.set(op.id, next);
+          events.emit('group:phase', { groupId: op.id, phase: next.phase, control: next.control });
+        }
+      } else if (op.op === 'doc.activeView.set') {
+        if (viewChangedFrom === undefined) {
+          viewChangedFrom = txEngine.state.activeView.startsWith('zone:') ? txEngine.state.activeView.slice(5) : null;
+        }
+        viewChangedTo = op.value.startsWith('zone:') ? op.value.slice(5) : null;
+      } else if (op.op === 'theme.set') {
+        const def = themeRegistry.get(op.value.themeId);
+        if (def) {
+          currentTheme = resolveTheme(def, themeRegistry);
+          themeChanged = true;
+        }
+      }
+    }
+
+    if (themeChanged) {
+      events.emit('theme:change', { themeId: currentTheme.id, version: currentTheme.version });
+    }
+    if (viewChangedTo !== undefined) {
+      events.emit('zone:dimension-change', { from: viewChangedFrom ?? null, to: viewChangedTo });
+    }
+  };
+
   const runCommittedTx = <T>(
     label: string,
     fn: (apply: (op: AtomicOp) => void, ctx: TransactionRunContext) => T,
@@ -337,6 +389,9 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     }
     if (!opts?.preview) {
       pruneLiveMetricsForChange(taggedCs);
+      if (origin === 'remote') {
+        reconcileRuntimeAfterChangeSet(taggedCs);
+      }
       if (
         taggedCs.impact.structureChanged ||
         taggedCs.impact.nodes.removed.length > 0 ||
@@ -469,6 +524,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         for (let i = entry.changeSets.length - 1; i >= 0; i--) {
           lastInverse = txEngine.invert(entry.changeSets[i]!);
           pruneLiveMetricsForChange(lastInverse);
+          reconcileRuntimeAfterChangeSet(lastInverse);
           pruneInvalidOrHiddenSelection('history');
           events.emit('change', lastInverse);
         }
@@ -486,6 +542,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
           });
           lastForward = { ...changeSet, origin: 'history' };
           pruneLiveMetricsForChange(lastForward);
+          reconcileRuntimeAfterChangeSet(lastForward);
           pruneInvalidOrHiddenSelection('history');
           events.emit('change', lastForward);
         }

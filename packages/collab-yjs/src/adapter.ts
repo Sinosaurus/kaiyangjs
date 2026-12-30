@@ -405,11 +405,17 @@ export class YjsCollabAdapter implements CollabAdapter {
    * 返回本次实际执行的自愈操作数。
    */
   healStructuralAnomalies(): AtomicOp[] {
-    const online = this.transport.getOnlineClientIds();
-    if (online.length === 0 || online[0] !== this.clientId) {
+    if (this.role === 'viewer') return [];
+    const candidates = (
+      this.transport.getWritableOnlineClientIds
+        ? this.transport.getWritableOnlineClientIds()
+        : this.transport.getOnlineClientIds()
+    )
+      .slice()
+      .sort();
+    if (candidates.length === 0 || candidates[0] !== this.clientId) {
       return [];
     }
-    if (this.role === 'viewer') return [];
 
     const beforeDoc = this.crdtDoc.toTopoDocument();
     const healOps: AtomicOp[] = [];

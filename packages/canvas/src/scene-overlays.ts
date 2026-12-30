@@ -13,6 +13,7 @@ import {
   layoutNodeBadges,
   normalizeAttrBadges,
   parseCssColorToRgbaFloat,
+  parseGroupBoxStyle,
   resolveThemeTokenColor,
   synthesizeSemanticBadges,
   toBadgeLayoutInputs,
@@ -171,6 +172,8 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
       draggedSourceGroups.has(frag.groupId) &&
       (detachFromGroup || (dropTargetGroupId !== null && dropTargetGroupId !== frag.groupId));
     const isGrpSelected = selectedSet.has(frag.groupId);
+    const grpRec = groupById.get(frag.groupId);
+    const grpAttrs = grpRec?.attrs as Record<string, unknown> | undefined;
     const grpOv = doc.styles.overrides[frag.groupId];
     const customFill =
       grpOv?.fill && 'literal' in grpOv.fill && typeof grpOv.fill.literal === 'string' ? grpOv.fill.literal : null;
@@ -182,10 +185,16 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
       grpOv?.strokeWidth && 'literal' in grpOv.strokeWidth && typeof grpOv.strokeWidth.literal === 'number'
         ? grpOv.strokeWidth.literal
         : null;
+    const boxStyle = parseGroupBoxStyle(grpAttrs, {
+      bodyFill: customFill ?? undefined,
+      borderColor: customStroke ?? undefined,
+      borderWidth: customStrokeW ?? undefined,
+      borderRadius: 6,
+    });
     const grpFillCss = isDropHover
       ? groupDropFill
-      : customFill
-        ? customFill
+      : boxStyle.bodyFill
+        ? boxStyle.bodyFill
         : isGrpSelected
           ? 'rgba(56, 189, 248, 0.09)'
           : groupDefaultBg;
@@ -195,8 +204,10 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
         ? detachWarnStroke
         : isGrpSelected
           ? accentCss
-          : (customStroke ?? groupDefaultBorder);
-    const grpLineW = isDropHover ? 3.2 : isSourceDetaching ? 2.0 : isGrpSelected ? 2.2 : (customStrokeW ?? 1.4);
+          : (boxStyle.borderColor ?? groupDefaultBorder);
+    const grpLineW = isDropHover ? 3.2 : isSourceDetaching ? 2.0 : isGrpSelected ? 2.2 : (boxStyle.borderWidth ?? 1.4);
+    const grpRadius = boxStyle.borderRadius;
+    const grpDash = isDropHover || isGrpSelected ? [] : (boxStyle.borderDash ?? []);
 
     const isGrpHovered = Boolean(
       opts.includeOverlays && args.hoverTarget?.kind === 'group-header' && args.hoverTarget.id === frag.groupId
@@ -214,6 +225,13 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
         : 1;
     // 深 L0 宏观星图彻底隐退矩形分组底框（避免 hover/选中星团气泡时背后穿帮蓝色方框），仅在放大至 L1 时平滑浮现
     if (grpAlphaMul <= 0.015) continue;
+
+    const title = grpRec?.label ?? frag.groupId;
+    const suffix = frag.total > 1 ? ` (${frag.index}/${frag.total})` : '';
+    const fullTitle = isSourceDetaching ? i18n.t('canvas.willDetachSuffix', { label: title }) : `⠿ ${title}${suffix}`;
+    const titleLayout = computeGroupTitleLayout(frag.frame, fullTitle, grpAttrs);
+    const hasHeaderBg = Boolean(boxStyle.headerFill);
+
     if (glCollectors) {
       const rawFill = parseCssColorToRgbaFloat(grpFillCss);
       const rawStroke = parseCssColorToRgbaFloat(grpStrokeCss);
@@ -222,19 +240,66 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
         cy: frag.frame.y + frag.frame.height * 0.5,
         w: frag.frame.width,
         h: frag.frame.height,
-        radius: 6,
-        strokeWidth: grpLineW,
+        radius: grpRadius,
+        strokeWidth: hasHeaderBg ? 0 : grpLineW,
         shapeKind: 0,
-        dashed: isDropHover || isGrpSelected ? 0 : 1,
+        dashed: isDropHover || isGrpSelected || !grpDash.length ? 0 : 1,
         fill: [rawFill[0], rawFill[1], rawFill[2], rawFill[3] * grpAlphaMul],
         stroke: [rawStroke[0], rawStroke[1], rawStroke[2], rawStroke[3] * grpAlphaMul],
       });
+      if (hasHeaderBg && boxStyle.headerFill) {
+        const hr = titleLayout.headerRect;
+        const inset = Math.max(0.5, grpLineW * 0.5);
+        const rawHFill = parseCssColorToRgbaFloat(boxStyle.headerFill);
+        glCollectors.bgShapes.push({
+          cx: hr.x + hr.width * 0.5,
+          cy: hr.y + hr.height * 0.5,
+          w: Math.max(0, hr.width - inset * 2),
+          h: Math.max(0, hr.height - inset * 2),
+          radius: Math.max(0, Math.min(grpRadius - inset, hr.width * 0.5, hr.height * 0.5)),
+          strokeWidth: 0,
+          shapeKind: 0,
+          dashed: 0,
+          fill: [rawHFill[0], rawHFill[1], rawHFill[2], rawHFill[3] * grpAlphaMul],
+          stroke: [0, 0, 0, 0],
+        });
+        if (boxStyle.headerDivider) {
+          const pos = titleLayout.style.position;
+          const rawDiv = parseCssColorToRgbaFloat(boxStyle.headerDivider);
+          const isVertSide = pos === 'left' || pos === 'right';
+          glCollectors.bgShapes.push({
+            cx: isVertSide ? (pos === 'left' ? hr.x + hr.width : hr.x) : hr.x + hr.width * 0.5,
+            cy: isVertSide ? hr.y + hr.height * 0.5 : pos === 'top' ? hr.y + hr.height : hr.y,
+            w: isVertSide ? 1 : hr.width,
+            h: isVertSide ? hr.height : 1,
+            radius: 0,
+            strokeWidth: 0,
+            shapeKind: 0,
+            dashed: 0,
+            fill: [rawDiv[0], rawDiv[1], rawDiv[2], rawDiv[3] * grpAlphaMul],
+            stroke: [0, 0, 0, 0],
+          });
+        }
+        // 外框描边置顶于标题底色之上，确保圆角边缘干净闭合
+        glCollectors.bgShapes.push({
+          cx: frag.frame.x + frag.frame.width * 0.5,
+          cy: frag.frame.y + frag.frame.height * 0.5,
+          w: frag.frame.width,
+          h: frag.frame.height,
+          radius: grpRadius,
+          strokeWidth: grpLineW,
+          shapeKind: 0,
+          dashed: isDropHover || isGrpSelected || !grpDash.length ? 0 : 1,
+          fill: [0, 0, 0, 0],
+          stroke: [rawStroke[0], rawStroke[1], rawStroke[2], rawStroke[3] * grpAlphaMul],
+        });
+      }
     } else {
       if (opts.viewProjection?.active) {
         drawExtrudedSlabBase25D(
           ctx,
           frag.frame,
-          6,
+          grpRadius,
           opts.viewProjection.groupExtrusion,
           opts.viewProjection,
           grpStrokeCss,
@@ -248,13 +313,57 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
         ctx.shadowColor = 'rgba(14, 165, 233, 0.55)';
         ctx.shadowBlur = 18;
       }
-      ctx.fillStyle = grpFillCss;
-      ctx.strokeStyle = grpStrokeCss;
-      ctx.lineWidth = grpLineW;
-      ctx.setLineDash(isDropHover || isGrpSelected ? [] : [6, 4]);
-      drawRoundRectPath(ctx, frag.frame, 6);
-      ctx.fill();
-      ctx.stroke();
+      if (hasHeaderBg && boxStyle.headerFill) {
+        // 先裁剪到外层圆角矩形，分别填充主体剩余区与标题区背景，再画分隔线与外框描边
+        ctx.save();
+        drawRoundRectPath(ctx, frag.frame, grpRadius);
+        ctx.clip();
+        ctx.fillStyle = grpFillCss;
+        ctx.fillRect(frag.frame.x, frag.frame.y, frag.frame.width, frag.frame.height);
+        const hr = titleLayout.headerRect;
+        ctx.fillStyle = boxStyle.headerFill;
+        ctx.fillRect(hr.x, hr.y, hr.width, hr.height);
+        if (boxStyle.headerDivider) {
+          const pos = titleLayout.style.position;
+          ctx.beginPath();
+          if (pos === 'top') {
+            ctx.moveTo(hr.x, hr.y + hr.height);
+            ctx.lineTo(hr.x + hr.width, hr.y + hr.height);
+          } else if (pos === 'bottom') {
+            ctx.moveTo(hr.x, hr.y);
+            ctx.lineTo(hr.x + hr.width, hr.y);
+          } else if (pos === 'left') {
+            ctx.moveTo(hr.x + hr.width, hr.y);
+            ctx.lineTo(hr.x + hr.width, hr.y + hr.height);
+          } else {
+            ctx.moveTo(hr.x, hr.y);
+            ctx.lineTo(hr.x, hr.y + hr.height);
+          }
+          ctx.strokeStyle = boxStyle.headerDivider;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.restore();
+        if (isDropHover) {
+          ctx.shadowColor = 'rgba(14, 165, 233, 0.55)';
+          ctx.shadowBlur = 18;
+        } else {
+          ctx.shadowBlur = 0;
+        }
+        ctx.strokeStyle = grpStrokeCss;
+        ctx.lineWidth = grpLineW;
+        ctx.setLineDash(grpDash);
+        drawRoundRectPath(ctx, frag.frame, grpRadius);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = grpFillCss;
+        ctx.strokeStyle = grpStrokeCss;
+        ctx.lineWidth = grpLineW;
+        ctx.setLineDash(grpDash);
+        drawRoundRectPath(ctx, frag.frame, grpRadius);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -290,12 +399,6 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
       ctx.restore();
     }
 
-    const grpRec = groupById.get(frag.groupId);
-    const grpAttrs = grpRec?.attrs as Record<string, unknown> | undefined;
-    const title = grpRec?.label ?? frag.groupId;
-    const suffix = frag.total > 1 ? ` (${frag.index}/${frag.total})` : '';
-    const fullTitle = isSourceDetaching ? i18n.t('canvas.willDetachSuffix', { label: title }) : `⠿ ${title}${suffix}`;
-    const titleLayout = computeGroupTitleLayout(frag.frame, fullTitle, grpAttrs);
     if (semLod === 0) {
       if (macroGroupFrameAlpha === undefined || grpAlphaMul >= 0.48) {
         ctx.save();
@@ -303,7 +406,7 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
           ctx.globalAlpha = grpAlphaMul;
         }
         const macroFont = Math.min(22, Math.max(12, 11.5 / Math.max(opts.zoom, 0.14)));
-        ctx.fillStyle = isSourceDetaching ? '#F59E0B' : textPrim;
+        ctx.fillStyle = isSourceDetaching ? '#F59E0B' : (boxStyle.headerTextColor ?? textPrim);
         ctx.font = `600 ${macroFont.toFixed(1)}px "PingFang SC", system-ui, sans-serif`;
         ctx.fillText(`${title}${suffix}`, frag.frame.x + 10, frag.frame.y + macroFont + 4);
         ctx.restore();
@@ -314,7 +417,7 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
         ? '#38BDF8'
         : isSourceDetaching
           ? '#F59E0B'
-          : (titleLayout.style.color ?? textPrim);
+          : (titleLayout.style.color ?? boxStyle.headerTextColor ?? textPrim);
       ctx.fillStyle = titleColor;
       ctx.font = `600 ${titleLayout.style.fontSize}px "PingFang SC", system-ui, sans-serif`;
       if (titleLayout.style.writingMode === 'vertical-lr') {

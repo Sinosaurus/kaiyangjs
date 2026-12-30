@@ -9,9 +9,10 @@ export interface AdapterPropsSnapshot {
 }
 
 function sameIdSet(a: readonly ElementId[], b: readonly ElementId[]): boolean {
-  if (a.length !== b.length) return false;
+  const setA = new Set(a);
   const setB = new Set(b);
-  for (const id of a) {
+  if (setA.size !== setB.size) return false;
+  for (const id of setA) {
     if (!setB.has(id)) return false;
   }
   return true;
@@ -61,12 +62,15 @@ export class FrameworkAdapterBridge implements Disposable {
         this.engine.theme.apply(next.theme);
       }
 
-      // 4. 分区维度切换
-      if (next.zoneDimension !== undefined && next.zoneDimension !== this.prev.zoneDimension) {
+      // 4. 分区维度切换（文档切换时重放当前显式 zoneDimension prop）
+      if (next.zoneDimension !== undefined && (docChanged || next.zoneDimension !== this.prev.zoneDimension)) {
         const prevRo = this.engine.isReadonly();
         if (prevRo) this.engine.setReadonly(false);
-        this.engine.execute('zone.switchDimension', { dimensionId: next.zoneDimension }, { recordHistory: false });
-        if (prevRo) this.engine.setReadonly(true);
+        try {
+          this.engine.execute('zone.switchDimension', { dimensionId: next.zoneDimension }, { recordHistory: false });
+        } finally {
+          if (prevRo) this.engine.setReadonly(true);
+        }
       }
 
       // 5. 选中集同步（集合相等比较防回环）

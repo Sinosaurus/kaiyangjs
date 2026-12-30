@@ -457,7 +457,7 @@ describe('macro-constellation LOD & bundling helpers', () => {
     expect(cam.tx).toBe(60);
     expect(cam.ty).toBe(35);
     expect(markCameraInteracting).toHaveBeenCalled();
-    expect(setViewportState).toHaveBeenCalledWith({ x: 60, y: 35, zoom: 0.14 });
+    expect(setViewportState).toHaveBeenCalledWith({ x: -60 / 0.14, y: -35 / 0.14, zoom: 0.14 });
   });
 
   it('aggregates inter-cluster trunk links, neighbor adjacency, alert summaries, and zoom-aware orb radii', () => {

@@ -120,24 +120,17 @@ function resetDefaults() {
   left: 12px;
   z-index: 18;
   width: 248px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  backdrop-filter: blur(12px);
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--pg-surface);
+  border: 1px solid var(--pg-border);
+  color: var(--pg-text);
+  backdrop-filter: blur(18px) saturate(140%);
   display: flex;
   flex-direction: column;
   gap: 8px;
   font-size: 12px;
-  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.36);
-}
-.v3d-card.is-dark {
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid rgba(56, 189, 248, 0.32);
-  color: #e2e8f0;
-}
-.v3d-card.is-light {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  color: #0f172a;
+  box-shadow: var(--pg-shadow-lg);
 }
 .v3d-head {
   display: flex;
@@ -148,17 +141,18 @@ function resetDefaults() {
 .v3d-head-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 .v3d-mini-btn,
 .v3d-close,
 .v3d-presets button {
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(56, 189, 248, 0.12);
-  color: inherit;
+  border: none;
+  background: var(--pg-fill);
+  color: var(--pg-text);
   border-radius: 6px;
-  padding: 2px 7px;
+  padding: 3px 8px;
   font-size: 11px;
+  font-weight: 500;
   cursor: pointer;
 }
 .v3d-presets {
@@ -166,13 +160,11 @@ function resetDefaults() {
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
 }
-.v3d-presets button {
-  padding: 3px 4px;
-  background: rgba(148, 163, 184, 0.12);
-}
 .v3d-presets button:hover,
-.v3d-mini-btn:hover {
-  border-color: #38bdf8;
+.v3d-mini-btn:hover,
+.v3d-close:hover {
+  background: var(--pg-accent-soft);
+  color: var(--pg-accent);
 }
 .v3d-row {
   display: grid;
@@ -182,19 +174,20 @@ function resetDefaults() {
 }
 .v3d-row input[type='range'] {
   width: 100%;
-  accent-color: #38bdf8;
+  accent-color: var(--pg-accent);
   cursor: pointer;
 }
 .v3d-row code {
   text-align: right;
   font-size: 11px;
-  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+  color: var(--pg-text-muted);
 }
 .v3d-check {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 11.5px;
   cursor: pointer;
   padding-top: 2px;
 }

@@ -82,4 +82,23 @@ describe('@kaiyangjs/plugin-minimap', () => {
     expect(nextCam.tx).toBeCloseTo(800 * 0.5 - 400 * 2, 1);
     expect(nextCam.ty).toBeCloseTo(600 * 0.5 - 200 * 2, 1);
   });
+
+  it('skips nodes with NaN coordinates without poisoning scale or viewportRect', () => {
+    const proj = computeMinimapProjection({
+      minimapWidth: 200,
+      minimapHeight: 120,
+      canvasWidth: 800,
+      canvasHeight: 600,
+      camera: { tx: 0, ty: 0, zoom: 1 },
+      nodes: [
+        { id: 'ok', x: 100, y: 120 },
+        { id: 'bad-y', x: 200, y: Number.NaN },
+      ],
+      includeViewportInBounds: false,
+    });
+    expect(Number.isFinite(proj.scale)).toBe(true);
+    expect(Number.isFinite(proj.viewportRect.x)).toBe(true);
+    expect(proj.nodes).toHaveLength(1);
+    expect(proj.nodes[0]!.id).toBe('ok');
+  });
 });

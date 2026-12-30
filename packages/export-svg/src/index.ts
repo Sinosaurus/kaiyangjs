@@ -39,6 +39,8 @@ export interface SvgExportOptions {
   padding?: number;
   collapsedGroups?: ReadonlySet<string>;
   watermark?: string;
+  /** 可选 SVG `<defs>` ID 作用域前缀（用于同页内联多张 SVG 时避免 clipPath/marker ID 冲突） */
+  idPrefix?: string;
   /** 可选传入引擎实例，自动继承已注册模板、图标、自定义图元、画布工具叠加层与激活镜头栈 */
   engine?: Pick<TopoEngineInstance, 'plugins' | 'lenses' | 'groups'>;
   /** 无引擎环境（Worker / Node 服务端）可直接传入零 DOM DomainPack 列表 */
@@ -93,8 +95,8 @@ function isSafeImageUrl(raw: string): boolean {
   }
   const schemeMatch = /^([a-z][a-z0-9+.-]*):/i.exec(cleaned);
   if (!schemeMatch) {
-    // Allow relative paths (and reject protocol-relative // if ambiguous? Check first two chars)
-    return true;
+    // 禁止协议相对 URL (//evil.example/...)
+    return !cleaned.startsWith('//');
   }
   const scheme = schemeMatch[1]!.toLowerCase();
   return scheme === 'http' || scheme === 'https';
@@ -354,16 +356,99 @@ export function exportDocumentToSvg(doc: TopoDocument, theme: ResolvedTheme, opt
   const defaultEdgeColor = resolveThemeTokenColor(theme, 'color.edge.default', '#64748B');
   const textPrimary = resolveThemeTokenColor(theme, 'color.text.primary', '#F1F5F9');
 
+  const rawPrefix = opts?.idPrefix ? opts.idPrefix.replace(/[^A-Za-z0-9_-]/g, '') : '';
+  const scopePrefix = rawPrefix ? `${rawPrefix}-` : '';
+  const safeDocId = (doc.id || 'doc').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16) || 'doc';
+  const clipScope = rawPrefix || safeDocId;
+  const defaultMarkerId = `${scopePrefix}topo-arrow`;
+
+  const markerDefs = new Map<string, string>();
+  const registerMarker = (shape: string, color: string): string => {
+    if (color === defaultEdgeColor && (shape === 'triangle' || shape === 'solid')) return defaultMarkerId;
+    const key = `${shape}|${color}`;
+    const existing = markerDefs.get(key);
+    if (existing) return existing;
+    const id = `${scopePrefix}topo-arrow-${markerDefs.size + 1}`;
+    markerDefs.set(key, id);
+    return id;
+  };
+  const edgeMarkerAttrs = frame.edges.map((e) => {
+    const startId = e.visual.arrowSource !== 'none' ? registerMarker(e.visual.arrowSource, e.visual.color) : '';
+    const endId = e.visual.arrowTarget !== 'none' ? registerMarker(e.visual.arrowTarget, e.visual.color) : '';
+    return {
+      markerStart: startId ? ` marker-start="url(#${startId})"` : '',
+      markerEnd: endId ? ` marker-end="url(#${endId})"` : '',
+    };
+  });
+
+  const buildMarkerMarkup = (id: string, shape: string, color: string): string => {
+    const c = escapeXml(color);
+    if (shape === 'diamond') {
+      return `    <marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 5 L 5 1 L 10 5 L 5 9 z" fill="${c}"/></marker>`;
+    }
+    if (shape === 'circle') {
+      return `    <marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><circle cx="5" cy="5" r="3.5" fill="${c}"/></marker>`;
+    }
+    if (shape === 'open') {
+      return `    <marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>`;
+    }
+    return `    <marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${c}"/></marker>`;
+  };
+
+  const renderGroupTitleSvg = (grp: (typeof frame.groups)[number]): string => {
+    const col = escapeXml(grp.titleColor);
+    const fs = grp.titleFont.size;
+    const fw = grp.titleFont.weight;
+    const lines = grp.titleLines && grp.titleLines.length > 0 ? grp.titleLines : [grp.title];
+    const origin = grp.titleOrigin ?? {
+      x: (grp.headerRect?.x ?? grp.frame.x) + 12,
+      y: grp.headerRect ? grp.headerRect.y + grp.headerRect.height * 0.5 : grp.frame.y + 16,
+    };
+    const isVert = grp.titleWritingMode === 'vertical-lr';
+    const lineStep = grp.titleLineStep ?? Math.round(fs * 1.35);
+    const charStep = grp.titleCharStep ?? fs * 1.15;
+
+    if (isVert) {
+      const spans: string[] = [];
+      lines.forEach((colText, ci) => {
+        const cx = origin.x + ci * lineStep;
+        Array.from(colText).forEach((ch, ri) => {
+          const cy = origin.y + ri * charStep;
+          spans.push(
+            `<text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" fill="${col}" font-size="${fs}" font-weight="${fw}" text-anchor="middle" dominant-baseline="central">${escapeXml(ch)}</text>`
+          );
+        });
+      });
+      return spans.join('');
+    }
+    if (lines.length === 1) {
+      const ly = grp.headerFill && grp.headerRect ? grp.headerRect.y + grp.headerRect.height * 0.5 : origin.y;
+      return `<text x="${origin.x.toFixed(1)}" y="${ly.toFixed(1)}" fill="${col}" font-size="${fs}" font-weight="${fw}" dominant-baseline="central">${escapeXml(lines[0]!)}</text>`;
+    }
+    return lines
+      .map(
+        (ln, li) =>
+          `<text x="${origin.x.toFixed(1)}" y="${(origin.y + li * lineStep).toFixed(1)}" fill="${col}" font-size="${fs}" font-weight="${fw}" dominant-baseline="central">${escapeXml(ln)}</text>`
+      )
+      .join('');
+  };
+
   const lines: string[] = [];
   lines.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}" font-family="&quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, system-ui, sans-serif">`
   );
 
   lines.push('  <defs>');
+  lines.push(buildMarkerMarkup(defaultMarkerId, 'solid', defaultEdgeColor));
+  for (const [key, id] of markerDefs) {
+    const sep = key.indexOf('|');
+    const shape = key.slice(0, sep);
+    const color = key.slice(sep + 1);
+    lines.push(buildMarkerMarkup(id, shape, color));
+  }
   lines.push(
-    `    <marker id="topo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${escapeXml(defaultEdgeColor)}"/></marker>`
+    `    <symbol id="${scopePrefix}topo-node-badge" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></symbol>`
   );
-  lines.push('    <symbol id="topo-node-badge" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></symbol>');
   lines.push('  </defs>');
 
   lines.push(`  <rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="${escapeXml(frame.canvasBg)}"/>`);
@@ -379,14 +464,45 @@ export function exportDocumentToSvg(doc: TopoDocument, theme: ResolvedTheme, opt
   }
   lines.push('  </g>');
 
-  // 图层 2: 分组片段（Group）
+  // 图层 2: 分组片段（Group，支持标题区与主体区双色背景与自定义边框/圆角及四向标题排版）
   lines.push('  <g id="layer-groups">');
-  for (const grp of frame.groups) {
+  for (let gi = 0; gi < frame.groups.length; gi++) {
+    const grp = frame.groups[gi]!;
     const f = grp.frame;
-    const dashAttr = grp.dashed ? ' stroke-dasharray="6,4"' : '';
-    lines.push(
-      `    <g data-group-id="${escapeXml(grp.groupId)}"><rect x="${f.x.toFixed(1)}" y="${f.y.toFixed(1)}" width="${f.width.toFixed(1)}" height="${f.height.toFixed(1)}" rx="10" fill="${escapeXml(grp.fill)}" stroke="${escapeXml(grp.stroke)}" stroke-width="${grp.strokeWidth.toFixed(2)}"${dashAttr}/><text x="${(f.x + 12).toFixed(1)}" y="${(f.y + 16).toFixed(1)}" fill="${escapeXml(grp.titleColor)}" font-size="${grp.titleFont.size}" font-weight="${grp.titleFont.weight}" dominant-baseline="central">${escapeXml(grp.title)}</text></g>`
-    );
+    const rx = grp.borderRadius ?? 6;
+    const dashArr = grp.borderDash?.join(',') ?? (grp.dashed ? '6,4' : '');
+    const dashAttr = dashArr ? ` stroke-dasharray="${escapeXml(dashArr)}"` : '';
+    const innerParts: string[] = [];
+    if (grp.headerFill && grp.headerRect) {
+      const clipId = `grp-clip-${clipScope}-${gi}`;
+      const hr = grp.headerRect;
+      innerParts.push(
+        `<defs><clipPath id="${clipId}"><rect x="${f.x.toFixed(1)}" y="${f.y.toFixed(1)}" width="${f.width.toFixed(1)}" height="${f.height.toFixed(1)}" rx="${rx.toFixed(1)}"/></clipPath></defs>`
+      );
+      innerParts.push(
+        `<g clip-path="url(#${clipId})"><rect x="${f.x.toFixed(1)}" y="${f.y.toFixed(1)}" width="${f.width.toFixed(1)}" height="${f.height.toFixed(1)}" fill="${escapeXml(grp.fill)}"/><rect x="${hr.x.toFixed(1)}" y="${hr.y.toFixed(1)}" width="${hr.width.toFixed(1)}" height="${hr.height.toFixed(1)}" fill="${escapeXml(grp.headerFill)}"/></g>`
+      );
+      if (grp.headerDivider) {
+        const pos = grp.headerPosition ?? 'top';
+        const lx1 = pos === 'left' ? hr.x + hr.width : pos === 'right' ? hr.x : hr.x;
+        const ly1 = pos === 'top' ? hr.y + hr.height : pos === 'bottom' ? hr.y : hr.y;
+        const lx2 = pos === 'left' ? hr.x + hr.width : pos === 'right' ? hr.x : hr.x + hr.width;
+        const ly2 = pos === 'top' ? hr.y + hr.height : pos === 'bottom' ? hr.y : hr.y + hr.height;
+        innerParts.push(
+          `<line x1="${lx1.toFixed(1)}" y1="${ly1.toFixed(1)}" x2="${lx2.toFixed(1)}" y2="${ly2.toFixed(1)}" stroke="${escapeXml(grp.headerDivider)}" stroke-width="1"/>`
+        );
+      }
+      innerParts.push(
+        `<rect x="${f.x.toFixed(1)}" y="${f.y.toFixed(1)}" width="${f.width.toFixed(1)}" height="${f.height.toFixed(1)}" rx="${rx.toFixed(1)}" fill="none" stroke="${escapeXml(grp.stroke)}" stroke-width="${grp.strokeWidth.toFixed(2)}"${dashAttr}/>`
+      );
+      innerParts.push(renderGroupTitleSvg(grp));
+    } else {
+      innerParts.push(
+        `<rect x="${f.x.toFixed(1)}" y="${f.y.toFixed(1)}" width="${f.width.toFixed(1)}" height="${f.height.toFixed(1)}" rx="${rx.toFixed(1)}" fill="${escapeXml(grp.fill)}" stroke="${escapeXml(grp.stroke)}" stroke-width="${grp.strokeWidth.toFixed(2)}"${dashAttr}/>`
+      );
+      innerParts.push(renderGroupTitleSvg(grp));
+    }
+    lines.push(`    <g data-group-id="${escapeXml(grp.groupId)}">${innerParts.join('')}</g>`);
   }
   lines.push('  </g>');
 
@@ -405,9 +521,9 @@ export function exportDocumentToSvg(doc: TopoDocument, theme: ResolvedTheme, opt
 
   // 图层 3: 连线（含折叠分组聚合连线与多标签）
   lines.push('  <g id="layer-edges">');
-  for (const e of frame.edges) {
-    const markerEnd = e.visual.arrowTarget !== 'none' ? ' marker-end="url(#topo-arrow)"' : '';
-    const markerStart = e.visual.arrowSource !== 'none' ? ' marker-start="url(#topo-arrow)"' : '';
+  for (let ei = 0; ei < frame.edges.length; ei++) {
+    const e = frame.edges[ei]!;
+    const { markerStart, markerEnd } = edgeMarkerAttrs[ei]!;
     const dashAttr = e.visual.dash.length > 0 ? ` stroke-dasharray="${escapeXml(e.visual.dash.join(','))}"` : '';
     const opAttr = e.opacity < 1 ? ` opacity="${e.opacity.toFixed(2)}"` : '';
     const aggAttr = e.isAggregated ? ` data-aggregated-count="${e.aggregatedCount ?? 1}"` : '';

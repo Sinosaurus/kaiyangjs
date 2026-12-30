@@ -45,9 +45,10 @@ export function runDocumentLayout(doc: TopoDocument, opts?: BatchLayoutOptions):
   const runSubLayout = (
     subNodes: readonly SimpleLayoutNode[],
     subEdges: readonly SimpleLayoutEdge[],
-    origin: Point
+    origin: Point,
+    subAlgo: typeof algo = algo
   ): Record<ElementId, Vec2> => {
-    if (algo === 'dagre') {
+    if (subAlgo === 'dagre') {
       return runLayeredLayout(subNodes, subEdges, {
         direction: opts?.direction ?? 'TB',
         nodeGap: opts?.nodeGap ?? 215,
@@ -56,7 +57,7 @@ export function runDocumentLayout(doc: TopoDocument, opts?: BatchLayoutOptions):
         hardPins,
       });
     }
-    if (algo === 'elk-layered') {
+    if (subAlgo === 'elk-layered') {
       return runLayeredLayout(subNodes, subEdges, {
         direction: opts?.direction ?? 'LR',
         nodeGap: opts?.nodeGap ?? 215,
@@ -65,27 +66,27 @@ export function runDocumentLayout(doc: TopoDocument, opts?: BatchLayoutOptions):
         hardPins,
       });
     }
-    if (algo === 'force') {
+    if (subAlgo === 'force') {
       return runForceLayout(subNodes, subEdges, {
         center: { x: origin.x + 280, y: origin.y + 220 },
         seed: view?.layoutSeed ?? 42,
         hardPins,
       });
     }
-    if (algo === 'concentric') {
+    if (subAlgo === 'concentric') {
       return runConcentricLayout(subNodes, subEdges, {
         ringGap: opts?.rankGap ?? 200,
         center: { x: origin.x + 260, y: origin.y + 220 },
         hardPins,
       });
     }
-    if (algo === 'circular') {
+    if (subAlgo === 'circular') {
       return runCircularLayout(subNodes, {
         center: { x: origin.x + 260, y: origin.y + 220 },
         hardPins,
       });
     }
-    if (algo === 'radial') {
+    if (subAlgo === 'radial') {
       return runRadialLayout(subNodes, subEdges, {
         centerNodeId: opts?.centerNodeId,
         ringGap: opts?.rankGap ?? 200,
@@ -200,24 +201,38 @@ export function runDocumentLayout(doc: TopoDocument, opts?: BatchLayoutOptions):
   for (const zk of orderedKeys) {
     const subNodes = buckets.get(zk)!;
     const subEdges = edgesByZone.get(zk) ?? [];
-    const rawPos = runSubLayout(subNodes, subEdges, { x: 0, y: 0 });
+    const zoneAlgo =
+      opts?.algorithm ??
+      view?.layoutSpec.zoneOverrides?.[zk]?.algorithm ??
+      view?.layoutSpec.zoneDefault?.algorithm ??
+      activeDim.innerLayout?.algorithm ??
+      algo;
+    const rawPos = runSubLayout(subNodes, subEdges, { x: 0, y: 0 }, zoneAlgo);
 
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
+    let pinMinX = Infinity;
+    let pinMinY = Infinity;
+    let hasPinned = false;
     for (const [nid, p] of Object.entries(rawPos)) {
-      if (hardPins.has(nid)) continue;
+      if (hardPins.has(nid)) {
+        hasPinned = true;
+        pinMinX = Math.min(pinMinX, p[0] - 90);
+        pinMinY = Math.min(pinMinY, p[1] - 40);
+        continue;
+      }
       minX = Math.min(minX, p[0] - 90);
       minY = Math.min(minY, p[1] - 40);
       maxX = Math.max(maxX, p[0] + 90);
       maxY = Math.max(maxY, p[1] + 40);
     }
     if (!Number.isFinite(minX)) {
-      minX = 0;
-      minY = 0;
-      maxX = 180;
-      maxY = 80;
+      minX = hasPinned ? pinMinX : 0;
+      minY = hasPinned ? pinMinY : 0;
+      maxX = minX + 180;
+      maxY = minY + 80;
     }
     const normalized: Record<ElementId, Vec2> = {};
     for (const [nid, p] of Object.entries(rawPos)) {

@@ -212,20 +212,26 @@ const emit = defineEmits<{
 .lod-field {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   font-size: 11px;
 }
 .lod-field span {
-  opacity: 0.78;
+  color: var(--pg-text-muted);
 }
 .lod-field input {
   width: 100%;
   box-sizing: border-box;
-  padding: 3px 6px;
-  border-radius: 5px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: rgba(15, 23, 42, 0.45);
-  color: inherit;
+  height: 25px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--pg-border);
+  background: var(--pg-fill);
+  color: var(--pg-text);
   font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.lod-field input:focus {
+  border-color: var(--pg-accent);
 }
 </style>

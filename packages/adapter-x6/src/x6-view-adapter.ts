@@ -82,8 +82,10 @@ export function createX6ViewAdapter(view: TopoViewAdapterTarget): TopoX6ViewAdap
   function translate(tx: number, ty: number): void;
   function translate(tx?: number, ty?: number): { tx: number; ty: number } | void {
     const vp = engine!.viewport.getState();
-    if (tx === undefined) return { tx: vp.x, ty: vp.y };
-    view.setCamera({ tx, ty: ty ?? vp.y });
+    const curTx = -vp.x * vp.zoom;
+    const curTy = -vp.y * vp.zoom;
+    if (tx === undefined) return { tx: curTx === 0 ? 0 : curTx, ty: curTy === 0 ? 0 : curTy };
+    view.setCamera({ tx, ty: ty ?? curTy });
   }
 
   return {
@@ -108,7 +110,7 @@ export function createX6ViewAdapter(view: TopoViewAdapterTarget): TopoX6ViewAdap
     translate,
     translateBy(dx, dy) {
       const vp = engine.viewport.getState();
-      view.setCamera({ tx: vp.x + dx, ty: vp.y + dy });
+      view.setCamera({ tx: -vp.x * vp.zoom + dx, ty: -vp.y * vp.zoom + dy });
     },
     centerContent(options) {
       view.fitView(
@@ -143,13 +145,13 @@ export function createX6ViewAdapter(view: TopoViewAdapterTarget): TopoX6ViewAdap
       if (view.screenToWorld) return view.screenToWorld(pt);
       const vp = engine.viewport.getState();
       const z = Math.max(vp.zoom, 1e-4);
-      return { x: (pt.x - vp.x) / z, y: (pt.y - vp.y) / z };
+      return { x: vp.x + pt.x / z, y: vp.y + pt.y / z };
     },
     localToClient(x, y) {
       const pt = toPoint(x, y);
       if (view.worldToScreen) return view.worldToScreen(pt);
       const vp = engine.viewport.getState();
-      return { x: pt.x * vp.zoom + vp.x, y: pt.y * vp.zoom + vp.y };
+      return { x: (pt.x - vp.x) * vp.zoom, y: (pt.y - vp.y) * vp.zoom };
     },
   };
 }

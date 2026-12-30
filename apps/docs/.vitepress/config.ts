@@ -186,6 +186,7 @@ export default defineConfig<ThemeConfig>({
                 { text: '嵌套分组折叠与安全域分区泳道', link: '/examples/group-and-zone' },
                 { text: '分组角标排布、自定义样式与状态图标集', link: '/examples/group-badges' },
                 { text: '分组标题排版、包围盒绑定与分组连线', link: '/examples/group-advanced' },
+                { text: '分组双色样式与原子增量追加', link: '/examples/group-style-and-incremental' },
               ],
             },
             {
@@ -382,6 +383,7 @@ export default defineConfig<ThemeConfig>({
                 { text: 'Nested Groups & Zone Swimlanes', link: '/en/examples/group-and-zone' },
                 { text: 'Group Badges & Status Icons', link: '/en/examples/group-badges' },
                 { text: 'Group Title, Bounds & Edges', link: '/en/examples/group-advanced' },
+                { text: 'Dual-Tone Groups & Incremental Patch', link: '/en/examples/group-style-and-incremental' },
               ],
             },
             {

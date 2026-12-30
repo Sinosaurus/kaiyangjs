@@ -23,6 +23,8 @@ export interface ContextMenuState {
   worldX: number;
   worldY: number;
   selectedNodeCount: number;
+  actionNodeIds?: ElementId[];
+  actionSelectionKey?: string;
   isPinned: boolean;
   hasGroup: boolean;
   isGroupCollapsed: boolean;
@@ -37,6 +39,10 @@ export interface ContextMenuState {
   readonly: boolean;
   hiddenCount: number;
   availableGroups: ContextMenuGroupOption[];
+  isBatchFromCanvas?: boolean;
+  groupHeaderFill?: string;
+  groupBodyFill?: string;
+  groupBorderColor?: string;
   pluginItems?: Array<{ id: string; label: string; icon?: UiIconName; disabled?: boolean }>;
 }
 

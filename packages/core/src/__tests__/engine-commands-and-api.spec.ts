@@ -208,4 +208,155 @@ describe('Engine Commands, APIs, EventBus & deepMergeAttrs', () => {
       keep: true,
     });
   });
+
+  it('graph.applyPatch atomically appends groups, nodes, edges, positions, and groupFrames without disturbing existing layout', () => {
+    const engine = createTopoEngine();
+    engine.execute('graph.applyPatch', {
+      upsertNodes: [
+        { id: 'base-a', type: 'device', label: 'Base A', groupId: null, attrs: {} },
+        { id: 'base-b', type: 'device', label: 'Base B', groupId: null, attrs: {} },
+      ],
+      positions: { 'base-a': [100, 120], 'base-b': [320, 120] },
+      attrsMerge: 'deep-merge',
+      cascade: 'remove-edges',
+    });
+
+    // 增量追加分组 + 节点 + 连线 + 坐标（单次事务，原有节点 0 位移）
+    engine.execute('graph.applyPatch', {
+      upsertGroups: [
+        {
+          id: 'grp-inc',
+          parentId: null,
+          label: 'Incremental Zone',
+          type: 'default-group',
+          attrs: { headerFill: '#1e3a8a', bodyFill: '#eff6ff' },
+          expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'ancestor-collapse' },
+          aggregateEdges: 'merge-by-type',
+          emptyPolicy: 'keep',
+        },
+      ],
+      upsertNodes: [{ id: 'inc-1', type: 'device', label: 'Inc 1', groupId: 'grp-inc', attrs: {} }],
+      upsertEdges: [{ id: 'e-inc', type: 'link', source: 'base-a', target: 'inc-1', directed: true, attrs: {} }],
+      positions: { 'inc-1': [540, 260] },
+      groupFrames: { 'grp-inc': { manualSize: { width: 220, height: 140 } } },
+      attrsMerge: 'deep-merge',
+      cascade: 'remove-edges',
+    });
+
+    const doc = engine.getDocument();
+    const view = doc.views[doc.activeView]!;
+    expect(view.positions['base-a']).toEqual([100, 120]);
+    expect(view.positions['base-b']).toEqual([320, 120]);
+    expect(view.positions['inc-1']).toEqual([540, 260]);
+    expect(view.groupFrames?.['grp-inc']?.manualSize).toEqual({ width: 220, height: 140 });
+    expect(engine.state.getGroup('grp-inc')?.attrs).toEqual({ headerFill: '#1e3a8a', bodyFill: '#eff6ff' });
+    expect(engine.state.getNode('inc-1')?.groupId).toBe('grp-inc');
+    expect(engine.state.getEdge('e-inc')?.target).toBe('inc-1');
+    expect(engine.groups.getPhase('grp-inc').phase).toBe('expanded');
+
+    // 移除分组且默认 keepGroupChildren=true：子节点保留并提升至父级
+    engine.execute('graph.applyPatch', {
+      removeGroups: ['grp-inc'],
+      attrsMerge: 'deep-merge',
+      cascade: 'remove-edges',
+    });
+    expect(engine.state.getGroup('grp-inc')).toBeUndefined();
+    expect(engine.state.getNode('inc-1')?.groupId).toBeNull();
+
+    // 支持一次撤销恢复整个移除操作
+    engine.history.undo();
+    expect(engine.state.getGroup('grp-inc')?.label).toBe('Incremental Zone');
+    expect(engine.state.getNode('inc-1')?.groupId).toBe('grp-inc');
+
+    engine.dispose();
+  });
+
+  it('graph.applyPatch runs removeEdges before removeNodes, rejects group cycles/dangling edges, and undo syncs persistent groupRuntime', () => {
+    const engine = createTopoEngine();
+    engine.execute('graph.applyPatch', {
+      upsertNodes: [
+        { id: 'n1', type: 'device', label: 'N1', groupId: null, attrs: {} },
+        { id: 'n2', type: 'device', label: 'N2', groupId: null, attrs: {} },
+      ],
+      upsertEdges: [{ id: 'e12', type: 'link', source: 'n1', target: 'n2', directed: true, attrs: {} }],
+      attrsMerge: 'deep-merge',
+      cascade: 'reject',
+    });
+
+    // removeEdges 优先于 removeNodes：同时移除边与节点在 cascade='reject' 下不应误抛
+    engine.execute('graph.applyPatch', {
+      removeNodes: ['n2'],
+      removeEdges: ['e12'],
+      attrsMerge: 'deep-merge',
+      cascade: 'reject',
+    });
+    expect(engine.state.getNode('n2')).toBeUndefined();
+    expect(engine.state.getEdge('e12')).toBeUndefined();
+
+    // 同批次互指成环分组应被事务回滚拒绝
+    expect(() =>
+      engine.execute('graph.applyPatch', {
+        upsertGroups: [
+          {
+            id: 'ga',
+            parentId: 'gb',
+            label: 'GA',
+            type: 'default-group',
+            attrs: {},
+            expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'persistent' },
+            aggregateEdges: 'merge-by-type',
+            emptyPolicy: 'keep',
+          },
+          {
+            id: 'gb',
+            parentId: 'ga',
+            label: 'GB',
+            type: 'default-group',
+            attrs: {},
+            expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'persistent' },
+            aggregateEdges: 'merge-by-type',
+            emptyPolicy: 'keep',
+          },
+        ],
+        attrsMerge: 'deep-merge',
+        cascade: 'remove-edges',
+      })
+    ).toThrow(/E_SEMANTIC/);
+    expect(engine.state.getGroup('ga')).toBeUndefined();
+
+    // 悬空连线应被事务拒绝
+    expect(() =>
+      engine.execute('graph.applyPatch', {
+        upsertEdges: [{ id: 'bad-e', type: 'link', source: 'n1', target: 'missing', directed: true, attrs: {} }],
+        attrsMerge: 'deep-merge',
+        cascade: 'remove-edges',
+      })
+    ).toThrow(/E_DANGLING_EDGE/);
+
+    // persistent 分组折叠后 undo 应同步恢复 groupRuntime 与派发 group:phase
+    engine.execute('graph.applyPatch', {
+      upsertGroups: [
+        {
+          id: 'g-persist',
+          parentId: null,
+          label: 'Persist',
+          type: 'default-group',
+          attrs: {},
+          expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'persistent' },
+          aggregateEdges: 'merge-by-type',
+          emptyPolicy: 'keep',
+        },
+      ],
+      attrsMerge: 'deep-merge',
+      cascade: 'remove-edges',
+    });
+    engine.execute('group.toggle', { groupId: 'g-persist', state: 'collapsed' });
+    expect(engine.groups.getPhase('g-persist').phase).toBe('collapsed');
+    engine.history.undo();
+    expect(engine.groups.getPhase('g-persist').control).toBe('auto');
+    engine.history.redo();
+    expect(engine.groups.getPhase('g-persist').phase).toBe('collapsed');
+
+    engine.dispose();
+  });
 });

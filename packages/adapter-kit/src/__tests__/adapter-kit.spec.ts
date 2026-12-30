@@ -57,6 +57,26 @@ describe('FrameworkAdapterBridge prop diffing & selection anti-loop', () => {
     bridge.dispose();
     engine.dispose();
   });
+
+  it('does not confuse duplicate IDs with matching sets and replays zoneDimension when document changes', () => {
+    const engine = createTopoEngine({ domainPacks: [itNetPack] });
+    const bridge = new FrameworkAdapterBridge(engine);
+    const doc1 = createItNetDemoDocument();
+    bridge.syncProps({ document: doc1, zoneDimension: 'subnet', selection: ['fw-border-01', 'sw-core-01'] });
+    expect(engine.zones.getActiveDimensionId()).toBe('subnet');
+
+    // 重复 ID 列表 ['fw-border-01', 'fw-border-01'] 不应与 ['fw-border-01', 'sw-core-01'] 误判相等
+    bridge.syncProps({ document: doc1, zoneDimension: 'subnet', selection: ['fw-border-01', 'fw-border-01'] });
+    expect(engine.selection.getIds()).toEqual(['fw-border-01']);
+
+    // 切换新文档时仍应重放显式 zoneDimension prop
+    const doc2 = createItNetDemoDocument();
+    bridge.syncProps({ document: doc2, zoneDimension: 'subnet', selection: ['fw-border-01'] });
+    expect(engine.zones.getActiveDimensionId()).toBe('subnet');
+
+    bridge.dispose();
+    engine.dispose();
+  });
 });
 
 describe('GpuContextManager WebGL context cap eviction (R-08)', () => {

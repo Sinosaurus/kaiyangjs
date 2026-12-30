@@ -19,6 +19,7 @@ import {
 import type { PickSnapshotResult } from './scene-builder';
 import type { InteractionMode, InteractionMutableState, MacroConstellationConfig, WheelMode } from './canvas-types';
 import { computeZoomCameraTarget, screenDeltaToCameraDelta, type ViewProjectionState } from './view-projection';
+import { cameraToViewportXY } from './viewport-zoom-helpers';
 import { resolveShortcutAction, type KeyboardBindKeyMap } from './keyboard-shortcuts';
 
 export interface InputHandlersDeps {
@@ -461,9 +462,15 @@ export function createInputHandlers(deps: InputHandlersDeps) {
 
     if (hit.kind === 'overlay-handle' && hit.id) {
       const curOv = doc.views[doc.activeView]?.edgeRoutes?.[hit.id];
+      const extras = {
+        ...(curOv?.anchorMode ? { anchorMode: curOv.anchorMode } : {}),
+        ...(curOv?.sourceAnchor ? { sourceAnchor: curOv.sourceAnchor } : {}),
+        ...(curOv?.targetAnchor ? { targetAnchor: curOv.targetAnchor } : {}),
+        ...(curOv?.labelPosition ? { labelPosition: curOv.labelPosition } : {}),
+      };
       engine.execute('edge.setRoute', {
         edgeId: hit.id,
-        route: { mode: 'orthogonal', cornerRadius: curOv?.cornerRadius ?? 6 },
+        route: { mode: 'orthogonal', cornerRadius: curOv?.cornerRadius ?? 6, ...extras },
       });
       return;
     }
@@ -473,9 +480,22 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       if (ov?.bends) {
         const idx = hit.index ?? 0;
         const remaining = ov.bends.filter((_, i) => i !== idx);
+        const extras = {
+          ...(ov.anchorMode ? { anchorMode: ov.anchorMode } : {}),
+          ...(ov.sourceAnchor ? { sourceAnchor: ov.sourceAnchor } : {}),
+          ...(ov.targetAnchor ? { targetAnchor: ov.targetAnchor } : {}),
+          ...(ov.labelPosition ? { labelPosition: ov.labelPosition } : {}),
+          ...(ov.cornerRadius !== undefined ? { cornerRadius: ov.cornerRadius } : {}),
+        };
+        const hasExtras = Object.keys(extras).length > 0;
         engine.execute('edge.setRoute', {
           edgeId: hit.id,
-          route: remaining.length > 0 ? { mode: 'manual-bends', bends: remaining } : null,
+          route:
+            remaining.length > 0
+              ? { mode: 'manual-bends', bends: remaining, ...extras }
+              : hasExtras
+                ? { mode: 'auto-curve', ...extras }
+                : null,
         });
       }
       return;
@@ -486,15 +506,58 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       if (edge && positions[edge.source] && positions[edge.target]) {
         const sp = positions[edge.source]!;
         const tp = positions[edge.target]!;
-        const rel = worldToBendRelative({ x: sp[0], y: sp[1] }, { x: tp[0], y: tp[1] }, wPt);
         const ov = doc.views[doc.activeView]?.edgeRoutes?.[edge.id];
-        const prevBends = ov?.mode === 'manual-bends' && ov.bends ? [...ov.bends] : [];
-        const smooth = e.shiftKey ? false : (prevBends[0]?.smooth ?? true);
-        const nextBends = [...prevBends, { t: rel.t, n: rel.n, smooth }].sort((a, b) => a.t - b.t);
+        const extras = {
+          ...(ov?.anchorMode ? { anchorMode: ov.anchorMode } : {}),
+          ...(ov?.sourceAnchor ? { sourceAnchor: ov.sourceAnchor } : {}),
+          ...(ov?.targetAnchor ? { targetAnchor: ov.targetAnchor } : {}),
+          ...(ov?.labelPosition ? { labelPosition: ov.labelPosition } : {}),
+          ...(ov?.cornerRadius !== undefined ? { cornerRadius: ov.cornerRadius } : {}),
+        };
         engine.selection.set([edge.id]);
+
+        // 正交 90° 模式双击：保持 orthogonal 模式并在点击位置设置 viaPoint（不退化为平滑贝塞尔曲线，零跳动）
+        if (ov?.mode === 'orthogonal') {
+          engine.execute('edge.setRoute', {
+            edgeId: edge.id,
+            route: {
+              ...extras,
+              mode: 'orthogonal',
+              cornerRadius: ov.cornerRadius ?? 6,
+              bends: [
+                {
+                  t: 0,
+                  n: 0,
+                  absolute: { x: Math.round(wPt.x), y: Math.round(wPt.y) },
+                  smooth: false,
+                },
+              ],
+            },
+          });
+          return;
+        }
+
+        const prevBends = ov?.mode === 'manual-bends' && ov.bends ? [...ov.bends] : [];
+        let targetWorld = wPt;
+        let smooth: boolean;
+        if (ov?.mode === 'straight') {
+          // 直线模式双击：插入尖角拐点，折线与原直线共线，0px 跳动
+          smooth = false;
+        } else if (prevBends.length === 0) {
+          // auto-curve 模式双击：若 Shift 按下则尖角，否则沿用当前二次贝塞尔控制点避免曲线塌缩跳动
+          const meta = snap.edgeMeta.get(edge.id);
+          smooth = !e.shiftKey;
+          if (smooth && meta?.arrowFrom) {
+            targetWorld = meta.arrowFrom;
+          }
+        } else {
+          smooth = e.shiftKey ? false : (prevBends[0]?.smooth ?? true);
+        }
+        const rel = worldToBendRelative({ x: sp[0], y: sp[1] }, { x: tp[0], y: tp[1] }, targetWorld);
+        const nextBends = [...prevBends, { t: rel.t, n: rel.n, smooth }].sort((a, b) => a.t - b.t);
         engine.execute('edge.setRoute', {
           edgeId: edge.id,
-          route: { mode: 'manual-bends', bends: nextBends },
+          route: { ...extras, mode: 'manual-bends', bends: nextBends },
         });
       }
     }
@@ -521,7 +584,8 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         cam.tx -= e.deltaX;
         cam.ty -= e.deltaY;
       }
-      engine.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom });
+      const vpXY = cameraToViewportXY(cam);
+      engine.viewport.setState({ x: vpXY.x, y: vpXY.y, zoom: cam.zoom });
       requestRender();
       return;
     }
@@ -535,7 +599,8 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       } else {
         cam.tx += rawDx;
       }
-      engine.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom });
+      const vpXY = cameraToViewportXY(cam);
+      engine.viewport.setState({ x: vpXY.x, y: vpXY.y, zoom: cam.zoom });
       requestRender();
       return;
     }

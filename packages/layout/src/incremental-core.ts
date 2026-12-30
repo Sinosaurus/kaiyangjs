@@ -42,8 +42,13 @@ export function rebaseAndApplyLayout(
   const addedNodes = new Set<ElementId>();
 
   for (const cs of interveningChanges) {
-    for (const id of cs.impact.nodes.removed) removedNodes.add(id);
-    for (const id of cs.impact.nodes.added) addedNodes.add(id);
+    for (const id of cs.impact.nodes.removed) {
+      removedNodes.add(id);
+      addedNodes.delete(id);
+    }
+    for (const id of cs.impact.nodes.added) {
+      addedNodes.add(id);
+    }
     for (const { op } of cs.ops) {
       if ((op.op === 'position.set' || op.op === 'pin.set') && op.view === req.viewKey) {
         touchedNodes.add(op.id);
@@ -58,7 +63,12 @@ export function rebaseAndApplyLayout(
 
   for (let i = 0; i < req.graph.nodeIds.length; i++) {
     const id = req.graph.nodeIds[i]!;
-    if (removedNodes.has(id) || touchedNodes.has(id) || view?.pinned[id]?.kind === 'hard') {
+    if (
+      removedNodes.has(id) ||
+      touchedNodes.has(id) ||
+      view?.pinned[id]?.kind === 'hard' ||
+      (typeof state.getNode === 'function' && state.getNode(id) === undefined)
+    ) {
       skippedNodes++;
       continue;
     }
@@ -76,7 +86,9 @@ export function rebaseAndApplyLayout(
     ops,
     appliedNodes,
     skippedNodes,
-    addedNodesNeedingMicroLayout: Array.from(addedNodes),
+    addedNodesNeedingMicroLayout: Array.from(addedNodes).filter(
+      (id) => typeof state.getNode !== 'function' || state.getNode(id) !== undefined
+    ),
   };
 }
 

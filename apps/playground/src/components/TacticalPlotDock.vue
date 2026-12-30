@@ -417,64 +417,46 @@ const MARKER_ICONS = computed<readonly { id: TacticalMarkerIcon; label: string }
   flex-direction: column;
   gap: 6px;
   padding: 6px 10px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  box-shadow: 0 8px 28px rgba(2, 6, 23, 0.45);
-  backdrop-filter: blur(10px);
-  color: #e2e8f0;
+  border-radius: 12px;
+  background: var(--pg-surface);
+  border: 1px solid var(--pg-border);
+  box-shadow: var(--pg-shadow-lg);
+  backdrop-filter: blur(18px) saturate(140%);
+  color: var(--pg-text);
   font-size: 12px;
   max-width: calc(100% - 24px);
   overflow-x: auto;
 }
-
-.tactical-dock.is-light {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: rgba(148, 163, 184, 0.4);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
-  color: #1e293b;
-}
-
 .dock-row {
   display: flex;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
 }
-
 .dock-edit-row {
-  padding-top: 5px;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  padding-top: 6px;
+  border-top: 1px solid var(--pg-border);
 }
-
 .dock-title {
-  font-weight: 700;
+  font-weight: 650;
   font-size: 12px;
-  letter-spacing: 0.02em;
-  color: #f87171;
+  color: var(--pg-text);
   padding-right: 2px;
 }
-
-.is-light .dock-title {
-  color: #dc2626;
-}
-
 .dock-sep {
   width: 1px;
   height: 18px;
-  background: rgba(148, 163, 184, 0.24);
+  background: var(--pg-border);
   flex-shrink: 0;
 }
-
 .faction-group,
 .tool-group,
 .style-toggles,
 .action-group {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
-
 .faction-pill,
 .tool-btn,
 .mini-btn,
@@ -482,130 +464,98 @@ const MARKER_ICONS = computed<readonly { id: TacticalMarkerIcon; label: string }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 26px;
-  padding: 0 7px;
-  border-radius: 6px;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
-  color: inherit;
+  color: var(--pg-text);
   font-size: 11.5px;
+  font-weight: 500;
   cursor: pointer;
   transition:
-    background 0.14s ease,
-    border-color 0.14s ease;
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
-
 .faction-pill:hover,
 .tool-btn:hover,
 .mini-btn:hover,
 .faction-dot-btn:hover {
-  background: rgba(148, 163, 184, 0.14);
+  background: var(--pg-fill);
 }
-
 .tool-btn.active,
 .mini-btn.active {
-  background: rgba(56, 189, 248, 0.2);
-  border-color: rgba(56, 189, 248, 0.55);
-  color: #38bdf8;
+  background: var(--pg-accent-soft);
+  color: var(--pg-accent);
   font-weight: 600;
 }
-
-.is-light .tool-btn.active,
-.is-light .mini-btn.active {
-  background: rgba(2, 132, 199, 0.12);
-  border-color: rgba(2, 132, 199, 0.5);
-  color: #0284c7;
-}
-
 .mini-btn.accent {
-  background: rgba(239, 68, 68, 0.16);
-  border-color: rgba(239, 68, 68, 0.45);
-  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
   font-weight: 600;
 }
-
-.is-light .mini-btn.accent {
-  color: #dc2626;
-}
-
 .mini-btn.warn {
-  color: #fb7185;
+  color: #ef4444;
 }
-
 .mini-btn:disabled {
-  opacity: 0.42;
+  opacity: 0.36;
   cursor: not-allowed;
 }
-
 .faction-dot {
   width: 8px;
   height: 8px;
   border-radius: 999px;
   display: inline-block;
 }
-
 .faction-dot-btn {
   padding: 0 5px;
 }
-
 .faction-dot-btn.active {
-  border-color: rgba(148, 163, 184, 0.6);
-  background: rgba(148, 163, 184, 0.18);
+  background: var(--pg-fill-hover);
+  border-color: var(--pg-border-strong);
 }
-
 .edit-tag {
   font-size: 11px;
   font-weight: 600;
-  color: #38bdf8;
+  color: var(--pg-accent);
 }
-
 .label-input,
 .mini-select {
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 5px;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  background: rgba(15, 23, 42, 0.55);
-  color: inherit;
+  height: 25px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--pg-border);
+  background: var(--pg-fill);
+  color: var(--pg-text);
   font-size: 11.5px;
   outline: none;
 }
-
-.is-light .label-input,
-.is-light .mini-select {
-  background: #f8fafc;
-}
-
 .label-input {
   width: 170px;
 }
-
 .label-input:focus {
-  border-color: #38bdf8;
+  border-color: var(--pg-accent);
 }
-
 .scale-control {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   padding: 0 4px;
-  border-radius: 6px;
-  background: rgba(148, 163, 184, 0.1);
+  border-radius: 7px;
+  background: var(--pg-fill);
 }
-
 .scale-step {
   padding: 0 5px;
   min-width: 20px;
   justify-content: center;
   font-weight: 700;
 }
-
 .scale-slider {
   width: 68px;
-  accent-color: #38bdf8;
+  accent-color: var(--pg-accent);
   cursor: pointer;
 }
-
 .scale-readout {
   padding: 0 4px;
   font-variant-numeric: tabular-nums;

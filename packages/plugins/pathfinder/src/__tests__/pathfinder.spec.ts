@@ -58,4 +58,34 @@ describe('@kaiyangjs/plugin-pathfinder (N-Hop, Yen K-Shortest Paths, Auto-Peek S
       { nodes: ['A', 'D'], edges: ['eAD'], cost: 10 },
     ]);
   });
+
+  it('finds all parallel-edge K-shortest paths, supports nested/zero weights, and filters directional/0-hop edges', () => {
+    const doc = createItNetDemoDocument();
+    doc.graph.nodes = [
+      { id: 'A', type: 'router', label: 'A', groupId: null, attrs: {} },
+      { id: 'B', type: 'router', label: 'B', groupId: null, attrs: {} },
+      { id: 'C', type: 'router', label: 'C', groupId: null, attrs: {} },
+    ];
+    doc.graph.edges = [
+      { id: 'e1', type: 'link', source: 'A', target: 'B', directed: true, attrs: { metrics: { latency: 1 } } },
+      { id: 'e2', type: 'link', source: 'A', target: 'B', directed: true, attrs: { metrics: { latency: 3 } } },
+      { id: 'e3', type: 'link', source: 'B', target: 'C', directed: true, attrs: { metrics: { latency: 1 } } },
+      { id: 'e4', type: 'link', source: 'B', target: 'C', directed: true, attrs: { metrics: { latency: 2 } } },
+      { id: 'eRev', type: 'link', source: 'B', target: 'A', directed: true, attrs: { metrics: { latency: 0 } } },
+    ];
+
+    const paths = findKShortestPaths(doc, 'A', 'C', {
+      k: 4,
+      respectDirected: true,
+      weightAttr: 'metrics.latency',
+    });
+    expect(paths.map((p) => p.edgeIds.join('->'))).toEqual(['e1->e3', 'e1->e4', 'e2->e3', 'e2->e4']);
+
+    const out1 = computeNHopNeighborhood(doc, ['A'], { maxHops: 1, direction: 'out' });
+    expect(out1.edgeIds.has('e1')).toBe(true);
+    expect(out1.edgeIds.has('eRev')).toBe(false);
+
+    const hop0 = computeNHopNeighborhood(doc, ['A', 'B'], { maxHops: 0 });
+    expect(hop0.edgeIds.size).toBe(0);
+  });
 });

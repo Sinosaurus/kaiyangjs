@@ -23,7 +23,7 @@ import { createTopoViewCanvasToolHost, createTopoViewExposed } from './topo-view
 import { createTopoViewSceneAdapters } from './topo-view-scene';
 import { defineComponent, markRaw, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { createInteractionState, TOPO_CTX_KEY, type ActiveRenderBackend, type TopoCameraSnapshot } from './types';
-import { computeEffectivePositionsForDoc } from '@kaiyangjs/canvas';
+import { cameraToViewportXY, computeEffectivePositionsForDoc } from '@kaiyangjs/canvas';
 import { createPointerController } from './pointer-controller';
 import { createInputHandlers } from './input-handlers';
 import { createViewportController } from './viewport-controller';
@@ -93,7 +93,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
     const canUndoMirror = shallowRef(false);
     const canRedoMirror = shallowRef(false);
     const zoomMirror = shallowRef(1);
-    const cameraMirror = shallowRef<TopoCameraSnapshot>({ x: 40, y: 40, zoom: 1 });
+    const cameraMirror = shallowRef<TopoCameraSnapshot>({ x: -40, y: -40, zoom: 1 });
     const activeLensIdsMirror = shallowRef<readonly string[]>([]);
     const slotAnchorTick = shallowRef(0);
     const themeIdMirror = shallowRef('dark');
@@ -443,8 +443,14 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       })
     );
     const emitViewportChange = () => {
-      cameraMirror.value = { x: cam.tx, y: cam.ty, zoom: cam.zoom };
-      emit('viewport-change', { x: cam.tx, y: cam.ty, zoom: cam.zoom, lodLevel: viewportCtrl.getLastSemanticLod() });
+      const vpXY = cameraToViewportXY(cam);
+      cameraMirror.value = { x: vpXY.x, y: vpXY.y, zoom: cam.zoom };
+      emit('viewport-change', {
+        x: vpXY.x,
+        y: vpXY.y,
+        zoom: cam.zoom,
+        lodLevel: viewportCtrl.getLastSemanticLod(),
+      });
     };
 
     const { cancelActiveDrag, onPointerDown, onPointerMove, onPointerUp } = createPointerController({

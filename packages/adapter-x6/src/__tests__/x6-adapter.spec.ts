@@ -205,4 +205,25 @@ describe('@kaiyangjs/adapter-x6 独立协议与 Graph 适配器', () => {
     expect(engine.state.getView(VIEW_KEY_NONE)?.positions.x1).toEqual([150, 240]);
     expect(engine.visibility.isNodeVisible('x2')).toBe(false);
   });
+
+  it('prevents cross-type deletion in removeNode/removeEdge and cleans orphaned view/style entries', () => {
+    const engine = createTopoEngine();
+    const graph = createX6GraphAdapter(engine);
+    graph.addNode({ id: 'n1', x: 100, y: 120, label: 'N1', attrs: { body: { fill: '#123456' } } });
+    graph.addNode({ id: 'n2', x: 300, y: 120, label: 'N2' });
+    graph.addEdge({ id: 'e1', source: 'n1', target: 'n2' });
+
+    // removeNode(edgeId) 不得误删边；removeEdge(nodeId) 不得误删节点
+    expect(graph.removeNode('e1')).toBeNull();
+    expect(engine.state.getEdge('e1')).toBeDefined();
+    expect(graph.removeEdge('n1')).toBeNull();
+    expect(engine.state.getNode('n1')).toBeDefined();
+
+    // removeCells 同步清理 positions 与 style.overrides 孤儿数据
+    graph.removeCells(['n1']);
+    const doc = engine.getDocument();
+    expect(doc.views[VIEW_KEY_NONE]?.positions['n1']).toBeUndefined();
+    expect(doc.styles.overrides['n1']).toBeUndefined();
+    engine.dispose();
+  });
 });

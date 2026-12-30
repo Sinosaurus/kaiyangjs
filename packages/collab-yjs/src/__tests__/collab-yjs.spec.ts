@@ -720,4 +720,44 @@ describe('@kaiyangjs/collab-yjs', () => {
     const remoteNode = crdt.toTopoDocument().graph.nodes.find((n) => n.id === 'nr');
     expect(remoteNode?.type).toBe('switch');
   });
+
+  it('elects lexicographically smallest writable editor for self-healing even when smallest online peer is viewer', async () => {
+    const hub = new InMemoryCollabHub();
+    const viewer = new YjsCollabAdapter({
+      clientId: 'a-viewer',
+      role: 'viewer',
+      user: { id: 'u0', name: 'Viewer', color: '#94A3B8' },
+      transport: hub.createTransport('a-viewer', { role: 'viewer' }),
+    });
+    const editor = new YjsCollabAdapter({
+      clientId: 'b-editor',
+      role: 'editor',
+      user: { id: 'u1', name: 'Editor', color: '#38BDF8' },
+      transport: hub.createTransport('b-editor', { role: 'editor' }),
+    });
+
+    await viewer.connect(null);
+    await editor.connect(makeBaseDoc());
+
+    // 注入一条悬空边到 editor CRDT
+    const base = editor.getDocumentSnapshot();
+    const danglingClock = createHlcClock('z-ghost', () => 999_999);
+    const edgePrefix = 'edge:e-dangling';
+    editor.crdtDoc.mergeUpdate({
+      cells: [
+        { key: `${edgePrefix}:alive`, value: true, deleted: false, hlc: danglingClock.tick() },
+        { key: `${edgePrefix}:type`, value: 'link', deleted: false, hlc: danglingClock.tick() },
+        { key: `${edgePrefix}:source`, value: 'n1', deleted: false, hlc: danglingClock.tick() },
+        { key: `${edgePrefix}:target`, value: 'deleted-node', deleted: false, hlc: danglingClock.tick() },
+        { key: `${edgePrefix}:directed`, value: true, deleted: false, hlc: danglingClock.tick() },
+      ],
+    });
+    expect(base.graph.edges.length).toBeGreaterThanOrEqual(0);
+    expect(viewer.healStructuralAnomalies()).toEqual([]);
+    const healed = editor.healStructuralAnomalies();
+    expect(healed.some((op) => op.op === 'edge.remove' && op.id === 'e-dangling')).toBe(true);
+
+    viewer.dispose();
+    editor.dispose();
+  });
 });

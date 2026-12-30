@@ -77,12 +77,19 @@ export function computeNHopNeighborhood(
 
   const nodeIds = new Set(hopByNode.keys());
   const edgeIds = new Set<ElementId>();
-  for (const e of doc.graph.edges) {
-    if (opts?.edgeFilter && !opts.edgeFilter(e)) continue;
-    if (nodeIds.has(e.source) && nodeIds.has(e.target)) {
+  if (maxHops > 0) {
+    for (const e of doc.graph.edges) {
+      if (opts?.edgeFilter && !opts.edgeFilter(e)) continue;
+      if (!nodeIds.has(e.source) || !nodeIds.has(e.target)) continue;
       const hs = hopByNode.get(e.source)!;
       const ht = hopByNode.get(e.target)!;
-      if (Math.max(hs, ht) <= maxHops) edgeIds.add(e.id);
+      if (dir === 'both' || !e.directed) {
+        if (Math.max(hs, ht) <= maxHops) edgeIds.add(e.id);
+      } else if (dir === 'out') {
+        if (hs < maxHops || hs === ht) edgeIds.add(e.id);
+      } else if (dir === 'in') {
+        if (ht < maxHops || hs === ht) edgeIds.add(e.id);
+      }
     }
   }
 
@@ -108,8 +115,12 @@ export interface KShortestOptions {
 function readEdgeWeight(attrs: Attrs, weightAttr?: string): number {
   if (!weightAttr) return 1;
   const clean = weightAttr.startsWith('attrs.') ? weightAttr.slice(6) : weightAttr;
-  const v = attrs[clean];
-  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 1;
+  let cur: unknown = attrs;
+  for (const seg of clean.split('.')) {
+    if (cur === null || typeof cur !== 'object' || Array.isArray(cur)) return 1;
+    cur = (cur as Record<string, unknown>)[seg];
+  }
+  return typeof cur === 'number' && Number.isFinite(cur) && cur >= 0 ? cur : 1;
 }
 
 interface HeapItem {
@@ -249,18 +260,14 @@ export function findKShortestPaths(
 
   for (let k = 1; k < K; k++) {
     const prevBest = A[k - 1]!;
-    let rootCost = 0;
     for (let i = 0; i < prevBest.nodeIds.length - 1; i++) {
-      if (i > 0) {
-        rootCost += edgeCostMap.get(prevBest.edgeIds[i - 1]!) ?? 1;
-      }
       const spurNode = prevBest.nodeIds[i]!;
       const rootNodes = prevBest.nodeIds.slice(0, i + 1);
       const rootEdges = prevBest.edgeIds.slice(0, i);
 
       const bannedEdges = new Set<ElementId>();
       for (const p of A) {
-        if (p.nodeIds.length > i && p.nodeIds.slice(0, i + 1).every((nid, idx) => nid === rootNodes[idx])) {
+        if (p.edgeIds.length > i && rootEdges.every((eid, idx) => p.edgeIds[idx] === eid)) {
           const nextEdge = p.edgeIds[i];
           if (nextEdge) bannedEdges.add(nextEdge);
         }
@@ -273,10 +280,12 @@ export function findKShortestPaths(
         const fullEdges = [...rootEdges, ...spurPath.edgeIds];
         const sig = fullEdges.join('->');
         if (!B.has(sig) && !acceptedSigs.has(sig)) {
+          let exactCost = 0;
+          for (const eid of fullEdges) exactCost += edgeCostMap.get(eid) ?? 1;
           B.set(sig, {
             nodeIds: fullNodes,
             edgeIds: fullEdges,
-            totalCost: Math.round((rootCost + spurPath.totalCost) * 1000) / 1000,
+            totalCost: Math.round(exactCost * 1000) / 1000,
           });
         }
       }

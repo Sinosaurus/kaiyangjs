@@ -31,31 +31,31 @@ All commands execute as an atomic transaction, push to undo history by default, 
 
 ### Command Catalog
 
-| Category            | Command                                        | Key Payload                                                                                 |
-| :------------------ | :--------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| **Graph Patch**     | `'graph.applyPatch'`                           | `{ upsertNodes?, removeNodes?, upsertEdges?, removeEdges?, attrsMerge, cascade }`           |
-| **Node Geometry**   | `'node.move'`                                  | `{ view?, ids, delta: { x, y }, snap? }`                                                    |
-|                     | `'node.setPosition'`                           | `{ view?, positions: Array<{ id, value: [x, y] }> }`                                        |
-|                     | `'node.pin'`                                   | `{ view?, ids, pin: { kind: 'soft' \| 'hard', reason? } \| null }`                          |
-|                     | `'node.align'`                                 | `{ view?, ids, alignment: 'left' \| 'center' \| 'right' \| 'top' \| 'middle' \| 'bottom' }` |
-|                     | `'node.distribute'`                            | `{ view?, ids, axis: 'horizontal' \| 'vertical', gap? }`                                    |
-|                     | `'node.rotate'`                                | `{ ids, rotation: number, relative?: boolean }`                                             |
-|                     | `'node.setPorts'`                              | `{ nodeId, ports: readonly PortSpec[] }`                                                    |
-| **Groups**          | `'group.create'`                               | `{ label?, type?, members, parentId? }` → returns `ElementId`                               |
-|                     | `'group.addMembers'` / `'group.removeMembers'` | `{ groupId, members }`                                                                      |
-|                     | `'group.reparent'`                             | `{ groupId, parentId: ElementId \| null }`                                                  |
-|                     | `'group.dissolve'`                             | `{ groupId, keepChildren: boolean }`                                                        |
-|                     | `'group.toggle'`                               | `{ groupId, state: 'expanded' \| 'collapsed' \| 'auto' }`                                   |
-|                     | `'group.bindByBounds'`                         | `{ groupId, bounds: Rect, mode?: 'bind' \| 'unbind' \| 'sync', sizes? }`                    |
-| **Edges**           | `'edge.setRoute'`                              | `{ view?, edgeId, route: EdgeRouteOverride \| null }`                                       |
-|                     | `'edge.reconnect'`                             | `{ edgeId, end: 'source' \| 'target', nodeId, port? }`                                      |
-| **Styling & Theme** | `'style.setOverride'`                          | `{ ids, props: StyleProps, merge: boolean }`                                                |
-|                     | `'style.assignClass'`                          | `{ ids, classId, mode: 'add' \| 'remove' \| 'replace' }`                                    |
-|                     | `'theme.set'`                                  | `Partial<ThemeReference>`                                                                   |
-| **Z-Order**         | `'element.setZOrder'`                          | `{ ids, action: 'front' \| 'back' \| 'forward' \| 'backward' }`                             |
-| **Zones & Filter**  | `'zone.switchDimension'`                       | `{ dimensionId: string \| null }`                                                           |
-|                     | `'zone.setFrame'`                              | `{ zoneKey, frame: Rect, locked? }`                                                         |
-|                     | `'filter.set'`                                 | `FilterState \| null`                                                                       |
+| Category            | Command                                        | Key Payload                                                                                                                                                          |
+| :------------------ | :--------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Graph Patch**     | `'graph.applyPatch'`                           | `{ upsertGroups?, removeGroups?, keepGroupChildren?, upsertNodes?, removeNodes?, upsertEdges?, removeEdges?, positions?, groupFrames?, view?, attrsMerge, cascade }` |
+| **Node Geometry**   | `'node.move'`                                  | `{ view?, ids, delta: { x, y }, snap? }`                                                                                                                             |
+|                     | `'node.setPosition'`                           | `{ view?, positions: Array<{ id, value: [x, y] }> }`                                                                                                                 |
+|                     | `'node.pin'`                                   | `{ view?, ids, pin: { kind: 'soft' \| 'hard', reason? } \| null }`                                                                                                   |
+|                     | `'node.align'`                                 | `{ view?, ids, alignment: 'left' \| 'center' \| 'right' \| 'top' \| 'middle' \| 'bottom' }`                                                                          |
+|                     | `'node.distribute'`                            | `{ view?, ids, axis: 'horizontal' \| 'vertical', gap? }`                                                                                                             |
+|                     | `'node.rotate'`                                | `{ ids, rotation: number, relative?: boolean }`                                                                                                                      |
+|                     | `'node.setPorts'`                              | `{ nodeId, ports: readonly PortSpec[] }`                                                                                                                             |
+| **Groups**          | `'group.create'`                               | `{ label?, type?, members, parentId? }` → returns `ElementId`                                                                                                        |
+|                     | `'group.addMembers'` / `'group.removeMembers'` | `{ groupId, members }`                                                                                                                                               |
+|                     | `'group.reparent'`                             | `{ groupId, parentId: ElementId \| null }`                                                                                                                           |
+|                     | `'group.dissolve'`                             | `{ groupId, keepChildren: boolean }`                                                                                                                                 |
+|                     | `'group.toggle'`                               | `{ groupId, state: 'expanded' \| 'collapsed' \| 'auto' }`                                                                                                            |
+|                     | `'group.bindByBounds'`                         | `{ groupId, bounds: Rect, mode?: 'bind' \| 'unbind' \| 'sync', sizes? }`                                                                                             |
+| **Edges**           | `'edge.setRoute'`                              | `{ view?, edgeId, route: EdgeRouteOverride \| null }`                                                                                                                |
+|                     | `'edge.reconnect'`                             | `{ edgeId, end: 'source' \| 'target', nodeId, port? }`                                                                                                               |
+| **Styling & Theme** | `'style.setOverride'`                          | `{ ids, props: StyleProps, merge: boolean }`                                                                                                                         |
+|                     | `'style.assignClass'`                          | `{ ids, classId, mode: 'add' \| 'remove' \| 'replace' }`                                                                                                             |
+|                     | `'theme.set'`                                  | `Partial<ThemeReference>`                                                                                                                                            |
+| **Z-Order**         | `'element.setZOrder'`                          | `{ ids, action: 'front' \| 'back' \| 'forward' \| 'backward' }`                                                                                                      |
+| **Zones & Filter**  | `'zone.switchDimension'`                       | `{ dimensionId: string \| null }`                                                                                                                                    |
+|                     | `'zone.setFrame'`                              | `{ zoneKey, frame: Rect, locked? }`                                                                                                                                  |
+|                     | `'filter.set'`                                 | `FilterState \| null`                                                                                                                                                |
 
 ## Cross-Session Clipboard (`TopoClipboard`)
 

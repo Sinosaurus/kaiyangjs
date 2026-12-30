@@ -49,6 +49,21 @@ Configure via `group.attrs.titleStyle` (or flat keys `titlePosition` / `titleWri
 
 Groups support the same `attrs.badges` array as nodes, plus `childrenCount`, `markCount`, `statusIcons`, and `statusColors`. Badges render and remain clickable in both expanded and collapsed states.
 
+## Custom Dual-Tone Group Box Styles (Header / Body)
+
+Configure distinct header and body backgrounds via `group.attrs` (or nested `attrs.style` / `attrs.titleStyle`), rendered consistently across Canvas2D, WebGL2, and headless SVG export via `parseGroupBoxStyle` (see [Dual-Tone Groups & Incremental Patch](/en/examples/group-style-and-incremental)):
+
+| Field                                        | Type                              | Default                               | Description                                                        |
+| :------------------------------------------- | :-------------------------------- | :------------------------------------ | :----------------------------------------------------------------- |
+| `headerFill` / `titleStyle.background`       | `string`                          | None (uniform fill)                   | Header strip background (`top`/`bottom`/`left`/`right` compatible) |
+| `bodyFill` / `style.bodyFill` / `background` | `string`                          | Theme `color.group.bg`                | Remaining body region background                                   |
+| `headerDivider` / `titleStyle.divider`       | `boolean \| string`               | Border color when `headerFill` is set | 1px divider between header and body (`false` to hide)              |
+| `headerColor` / `titleStyle.color`           | `string`                          | Theme `color.group.header`            | Header text color                                                  |
+| `borderColor` / `style.stroke`               | `string`                          | Theme `color.group.border`            | Outer stroke color                                                 |
+| `borderWidth` / `style.strokeWidth`          | `number`                          | `1.4`                                 | Outer stroke width                                                 |
+| `borderStyle` / `dashed`                     | `'solid' \| 'dashed' \| 'dotted'` | `'solid'` when `headerFill` is set    | Border dash style                                                  |
+| `borderRadius` / `cornerRadius`              | `number`                          | `6` (Canvas) / `10` (SVG)             | Outer corner radius (header fill is clipped to outer rounded rect) |
+
 ## Bounds Binding Toolbar & Drill-Down
 
 - When `<TopoView :show-group-bind-toolbar="true" />` (default) is active in editable mode, selecting an expanded group shows a quick floating toolbar to bind/sync/unbind nodes within its bounds, or invoke `topoRef.value?.bindGroupByBounds(groupId, 'sync')`.

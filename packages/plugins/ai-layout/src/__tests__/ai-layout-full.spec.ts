@@ -254,4 +254,60 @@ describe('ai-layout comprehensive unit suite', () => {
     expect(roEngine.getDocument().views[VIEW_KEY_NONE]!.positions['core-1']).toEqual(origPos['core-1']);
     roEngine.dispose();
   });
+
+  it('blocks backslash/userinfo SSRF bypasses, external plain HTTP, array secrets, and validates anchor bounds', () => {
+    expect(() => validatePrivateLlmEndpoint('https://api.openai.com\\.internal/v1')).toThrow(
+      /E_SECURITY_INVALID_ENDPOINT/
+    );
+    expect(() => validatePrivateLlmEndpoint('https://api.openai.com@llm.corp.internal/v1')).toThrow(
+      /E_SECURITY_INVALID_ENDPOINT/
+    );
+    expect(() => validatePrivateLlmEndpoint('http://api.openai.com/v1', { allowExternalLlm: true })).toThrow(
+      /E_SECURITY_INSECURE_TRANSPORT/
+    );
+    expect(validatePrivateLlmEndpoint('https://api.openai.com/v1', { allowExternalLlm: true }).ok).toBe(true);
+
+    const engine = createSampleEngine();
+    engine.transaction('add-secret-array', (apply) => {
+      const n = engine.state.getNode('core-1')!;
+      apply({
+        op: 'node.update',
+        id: 'core-1',
+        patch: {
+          attrs: { ...n.attrs, bgpPeers: [{ ip: '10.0.0.2', password: 'super-secret-bgp-pw' }] },
+        },
+      });
+    });
+    const ctx = createTopologyAnonymizer(engine.serialize(), { anonymizeIds: true }).buildSanitizedContext();
+    expect(JSON.stringify(ctx)).not.toContain('super-secret-bgp-pw');
+
+    const badAnchor = validateAiLayoutPlan(engine.serialize(), {
+      dslVersion: '1.0',
+      intent: { utterance: 'place out of grid' },
+      scope: { kind: 'all' },
+      actions: [],
+      anchors: {
+        grid: { cols: 2, rows: 2 },
+        placements: [{ selector: { kind: 'ids', ids: ['core-1'] }, cell: [5, 0] }],
+      },
+    });
+    expect(badAnchor.ok).toBe(false);
+    expect(badAnchor.affectedNodeCount).toBe(1);
+    expect(badAnchor.errors.some((e) => e.code === 'V-AI-LIMIT')).toBe(true);
+
+    const filterSel = validateAiLayoutPlan(engine.serialize(), {
+      dslVersion: '1.0',
+      intent: { utterance: 'unsupported selector' },
+      scope: { kind: 'all' },
+      actions: [
+        {
+          op: 'align',
+          axis: 'x',
+          selector: { kind: 'filter', where: { op: 'eq', path: 'attrs.role', value: 'core' } } as never,
+        },
+      ],
+    });
+    expect(filterSel.ok).toBe(false);
+    engine.dispose();
+  });
 });

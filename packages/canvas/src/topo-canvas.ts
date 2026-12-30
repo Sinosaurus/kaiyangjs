@@ -45,12 +45,13 @@ import { renderSceneOnContext, type SceneRendererDeps } from './scene-renderer';
 import {
   computeProjectedFitCamera,
   normalizeView3DConfig,
+  projectWorldToScreen,
   resolveViewProjection,
   unprojectScreenToWorld,
   type View3DConfigInput,
   type ViewMode,
 } from './view-projection';
-import { clampZoom, resolveZoomBounds } from './viewport-zoom-helpers';
+import { cameraToViewportXY, clampZoom, resolveZoomBounds } from './viewport-zoom-helpers';
 import { TopoWebGL2Renderer, type WebGL2EdgeInstance, type WebGL2ShapeInstance } from './webgl2-renderer';
 
 export interface TopoCanvasFitOptions {
@@ -321,12 +322,15 @@ export function createTopoCanvas(container: HTMLElement, options: TopoCanvasOpti
     cachedStatic = null;
   };
 
-  const getViewport = (): ViewportState => ({
-    x: -cam.tx / Math.max(0.0001, cam.zoom),
-    y: -cam.ty / Math.max(0.0001, cam.zoom),
-    zoom: cam.zoom,
-    lodLevel: resolveSemanticLodLevel(cam.zoom, getEffectiveLodConfig()),
-  });
+  const getViewport = (): ViewportState => {
+    const vpXY = cameraToViewportXY(cam);
+    return {
+      x: vpXY.x,
+      y: vpXY.y,
+      zoom: cam.zoom,
+      lodLevel: resolveSemanticLodLevel(cam.zoom, getEffectiveLodConfig()),
+    };
+  };
 
   const emitViewport = () => {
     opts.onViewportChange?.(getViewport());
@@ -511,11 +515,21 @@ export function createTopoCanvas(container: HTMLElement, options: TopoCanvasOpti
     const bounds = getZoomBounds();
     const nextZoom = clampZoom(cam.zoom * factor, bounds);
     if (nextZoom === cam.zoom) return;
-    const wx = (sx - cam.tx) / cam.zoom;
-    const wy = (sy - cam.ty) / cam.zoom;
-    cam.zoom = nextZoom;
-    cam.tx = sx - wx * nextZoom;
-    cam.ty = sy - wy * nextZoom;
+    const proj = getProjection();
+    if (proj.active) {
+      const worldAnchor = unprojectScreenToWorld(proj, sx, sy);
+      cam.zoom = nextZoom;
+      const nextProj = getProjection();
+      const projected = projectWorldToScreen(nextProj, worldAnchor.x, worldAnchor.y);
+      cam.tx += sx - projected.x;
+      cam.ty += sy - projected.y;
+    } else {
+      const wx = (sx - cam.tx) / cam.zoom;
+      const wy = (sy - cam.ty) / cam.zoom;
+      cam.zoom = nextZoom;
+      cam.tx = sx - wx * nextZoom;
+      cam.ty = sy - wy * nextZoom;
+    }
     emitViewport();
     scheduleRender();
   };
@@ -687,6 +701,8 @@ export function createTopoCanvas(container: HTMLElement, options: TopoCanvasOpti
           type: opts.defaultEdgeType ?? 'default-edge',
           source: sourceNodeId,
           target: targetNodeId,
+          ...(connectingState.sourcePortId ? { sourcePort: connectingState.sourcePortId } : {}),
+          ...(connectingState.hoverPortId ? { targetPort: connectingState.hoverPortId } : {}),
           directed: opts.defaultEdgeDirected ?? true,
           attrs: {},
         };

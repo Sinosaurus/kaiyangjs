@@ -107,15 +107,21 @@ execute<K extends keyof CommandMap>(
 
 #### `'graph.applyPatch'`
 
-一次性批量增删改节点与连线。
+一次性批量增删改分组、节点、连线，并可在同一原子事务中仅写入指定节点的初始 `positions` 或空分组 `groupFrames`，不对原有布局产生破坏（参见 [分组双色样式与原子增量追加示例](/examples/group-style-and-incremental)）。
 
 ```ts
 // Payload
 {
-  upsertNodes?: readonly NodeRecord[];
-  removeNodes?: readonly ElementId[];
-  upsertEdges?: readonly EdgeRecord[];
-  removeEdges?: readonly ElementId[];
+  upsertGroups?: GroupRecord[];
+  removeGroups?: ElementId[];
+  keepGroupChildren?: boolean; // 移除分组时是否保留子节点并提升至父级，默认 true
+  upsertNodes?: NodeRecord[];
+  removeNodes?: ElementId[];
+  upsertEdges?: EdgeRecord[];
+  removeEdges?: ElementId[];
+  positions?: { [nodeId: string]: Vec2 }; // 仅更新显式传入 ID 的坐标，其余已有节点 0 位移
+  groupFrames?: { [groupId: string]: GroupFrameState | null };
+  view?: ViewKey;
   attrsMerge: 'replace' | 'shallow-merge' | 'deep-merge';
   cascade: 'remove-edges' | 'reject'; // 删除节点时级联删关联边或拒绝删除
 }
@@ -124,7 +130,22 @@ execute<K extends keyof CommandMap>(
 
 ```ts
 engine.execute('graph.applyPatch', {
-  upsertNodes: [{ id: 'srv-09', type: 'device-card', label: '新业务节点', groupId: null, attrs: { status: 'up' } }],
+  upsertGroups: [
+    {
+      id: 'grp-inc-1',
+      parentId: null,
+      label: '增量业务域',
+      type: 'default-group',
+      attrs: { headerFill: '#0284c7', bodyFill: 'rgba(14,165,233,0.08)', borderStyle: 'solid' },
+      expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'ancestor-collapse' },
+      aggregateEdges: 'merge-by-type',
+      emptyPolicy: 'keep',
+    },
+  ],
+  upsertNodes: [
+    { id: 'srv-09', type: 'device-card', label: '新业务节点', groupId: 'grp-inc-1', attrs: { status: 'up' } },
+  ],
+  positions: { 'srv-09': [640, 220] },
   removeEdges: ['e-old-1'],
   attrsMerge: 'shallow-merge',
   cascade: 'remove-edges',

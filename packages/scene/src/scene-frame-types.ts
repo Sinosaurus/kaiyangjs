@@ -45,6 +45,17 @@ export interface IrGroupItem {
   readonly frame: Rect;
   readonly fill: string;
   readonly fillRgba: RgbaFloat;
+  readonly headerFill?: string;
+  readonly headerRect?: Rect;
+  readonly headerDivider?: string;
+  readonly headerPosition?: 'top' | 'bottom' | 'left' | 'right';
+  readonly titleLines?: readonly string[];
+  readonly titleOrigin?: Point;
+  readonly titleWritingMode?: 'horizontal-tb' | 'vertical-lr';
+  readonly titleLineStep?: number;
+  readonly titleCharStep?: number;
+  readonly borderRadius?: number;
+  readonly borderDash?: readonly number[];
   readonly stroke: string;
   readonly strokeRgba: RgbaFloat;
   readonly strokeWidth: number;

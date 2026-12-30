@@ -3,7 +3,7 @@ import type { ElementId, I18nProvider, TopoDocument, TopoEngineInstance } from '
 import type { FrameworkAdapterBridge } from '@kaiyangjs/adapter-kit';
 import { resolveSemanticLodLevel, type LodThresholdConfig } from '@kaiyangjs/scene';
 import type { EdgeAnimationConfig, FlowAnimationState, RendererPreference } from './types';
-import type { View3DConfig, ViewMode } from '@kaiyangjs/canvas';
+import { cameraToViewportXY, type View3DConfig, type ViewMode } from '@kaiyangjs/canvas';
 import type { createPropLensSyncer, topoViewProps } from './topo-view-vnode';
 
 type TopoViewProps = ExtractPropTypes<typeof topoViewProps>;
@@ -209,9 +209,10 @@ export function setupTopoViewWatchers(deps: TopoViewWatchersDeps): void {
       deps.invalidateC2dCache();
       const nextLod = resolveSemanticLodLevel(deps.cam.zoom, deps.getEffectiveLodConfig());
       deps.setLastSemanticLod(nextLod);
+      const vpXY = cameraToViewportXY(deps.cam);
       deps.engineRef.value?.viewport.setState({
-        x: deps.cam.tx,
-        y: deps.cam.ty,
+        x: vpXY.x,
+        y: vpXY.y,
         zoom: deps.cam.zoom,
         lodLevel: nextLod,
       });

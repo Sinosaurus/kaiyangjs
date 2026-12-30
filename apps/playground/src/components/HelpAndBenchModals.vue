@@ -282,7 +282,8 @@ defineExpose({ runE2E: handleRunBrowserE2E });
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(2, 6, 23, 0.66);
+  background: rgba(9, 11, 16, 0.56);
+  backdrop-filter: blur(4px);
   z-index: 100;
 }
 .modal-card {
@@ -290,41 +291,37 @@ defineExpose({ runE2E: handleRunBrowserE2E });
   max-height: 84vh;
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  background: #0f172a;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #e2e8f0;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
-}
-.is-light .modal-card {
-  background: #ffffff;
-  color: #0f172a;
+  border-radius: 14px;
+  background: var(--pg-surface-elevated);
+  border: 1px solid var(--pg-border);
+  color: var(--pg-text);
+  box-shadow: var(--pg-shadow-lg);
 }
 .modal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--pg-border);
 }
 .modal-head h3 {
   font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 .modal-body {
-  padding: 14px 18px;
+  padding: 16px 18px;
   overflow-y: auto;
   font-size: 12.5px;
   line-height: 1.68;
 }
 .modal-body section + section {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 .modal-body h4 {
-  color: #38bdf8;
+  color: var(--pg-accent);
+  font-weight: 600;
   margin-bottom: 4px;
-}
-.is-light .modal-body h4 {
-  color: #0284c7;
 }
 .bench-modal {
   width: min(820px, 95vw);
@@ -339,8 +336,8 @@ defineExpose({ runE2E: handleRunBrowserE2E });
 .ctrl-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
+  gap: 5px;
+  font-size: 12px;
 }
 button,
 select {
@@ -348,49 +345,47 @@ select {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 5px;
-  border: 1px solid rgba(148, 163, 184, 0.32);
-  background: rgba(30, 41, 59, 0.85);
-  color: inherit;
-  font-size: 11.5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--pg-border);
+  background: var(--pg-fill);
+  color: var(--pg-text);
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
 }
-.is-light button,
-.is-light select {
-  background: #ffffff;
+button:hover:not(:disabled) {
+  background: var(--pg-fill-hover);
 }
 button:disabled {
-  opacity: 0.42;
+  opacity: 0.36;
   cursor: not-allowed;
 }
 button.accent {
-  border-color: #38bdf8;
-  color: #38bdf8;
-}
-.is-light button.accent {
-  border-color: #0284c7;
-  color: #0284c7;
+  background: var(--pg-accent);
+  border-color: var(--pg-accent);
+  color: #ffffff;
 }
 .bench-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11.5px;
+  font-size: 12px;
   margin-top: 6px;
 }
 .bench-table th,
 .bench-table td {
   text-align: left;
-  padding: 6px 8px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--pg-border);
+  font-variant-numeric: tabular-nums;
 }
 .pass-cell {
-  color: #22c55e;
+  color: #16a34a;
   font-weight: 700;
 }
 .fail-cell {
-  color: #ef4444;
+  color: #dc2626;
   font-weight: 700;
 }
 </style>
