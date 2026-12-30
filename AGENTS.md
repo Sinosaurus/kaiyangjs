@@ -40,7 +40,8 @@ Repository guide for AI coding agents working in **Kaiyang (开阳)** (`@kaiyang
      - `packages/plugins/tactical-plot/src/plugin.ts`
      - `packages/presets/itnet/src/index.ts`
   3. Docs nav tag in `apps/docs/.vitepress/config.ts` (`navTags`).
-  4. Verify tag matches root `package.json#version` (`publish.yml` enforces this strictly).
+  4. Bilingual changelogs in `apps/docs/changelog.md` and `apps/docs/en/changelog.md` (add `## vX.Y.Z` section; verified by `pnpm run check:changelog`).
+  5. Verify tag matches root `package.json#version` (`publish.yml` enforces this strictly).
 - **Verifying npm publishes**:
   - `www.npmjs.com` web pages are aggressively cached by Cloudflare CDN (often lagging several minutes).
   - Always verify live registry state against `registry.npmjs.org` directly:

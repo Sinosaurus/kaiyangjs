@@ -97,6 +97,7 @@ jobs:
             }
             console.log('Verified tag v' + tagVer + ' matches package.json');
           " "$TAG_VERSION"
+          pnpm run check:changelog
 
       - name: Architecture Fitness & Typecheck
         run: |

@@ -2,6 +2,51 @@
 
 This page records notable changes, performance improvements, and engineering milestones for **Kaiyang**.
 
+## v1.0.0-beta.3
+
+**Release Date:** 2026-12-30
+
+### Breaking Changes
+
+- **Unified `ViewportState` semantics (`feat!`)**: Standardized `ViewportState.x` / `ViewportState.y` across protocol, Core, Canvas, Vue, Adapter-X6, docs, and tests to **world-space viewport top-left** `(-tx / zoom, -ty / zoom)` using `cameraToViewportXY` / `viewportToCameraXY`.
+
+### Features
+
+- **Dual-Shell Playground Workbench**: Split the playground into an **Admin Console** (collapsible left rail for Resources / Layout / Edit, docked right inspector rail, independent bottom-left legend) and a **Big-Screen Display Mode** (`⌘⇧P` / `?shell=display`, top KPI strip, alert spotlight, auto-tour, 6 macro presets, and a 4-tab full console drawer).
+- **Playground Visual & Interaction Polish**: Added theme-aware custom `UiSelect` dropdowns, unified business-blue accents, wired the official Kaiyang SVG logo, standardized toolbar/rail icon sizing, replaced inline shortcut text with a row-by-row `<kbd>` table, switched default nodes to crisp `50×50` circular `icon-label-below` styling with borderless labels, and tuned spacing/bounds across `itnet-default`, `v3-capabilities`, and `advanced-features`.
+- **Standalone Canvas Runtime Decoupling**: Decoupled framework-agnostic `@kaiyangjs/canvas` runtime with 1:1 Canvas demos; added the `atlas-mesh` macro constellation preset and dynamic node spacing controls.
+- **Group Visual Extents**: Included out-of-box template primitives when computing group visual extents to prevent clipping.
+
+### Fixes & Quality
+
+- Fixed P0/P1 findings from the monorepo code review across three batches with regression coverage (**107 test files / 792 tests passing**).
+- Fixed circular node primary fill being overridden by `templateDefaults.fill` (split into status-stroked outer ring, tinted inner disc, and subtle specular rim).
+- Fixed zero-DOM CI tsconfig mapping for `@kaiyangjs/canvas` and moved the Vue parity spec out of `@kaiyangjs/canvas`.
+
+### Docs & Engineering
+
+- Upgraded `vitepress-theme-nova` to `0.1.9` with tabbed examples; updated bilingual quick-start guides to single-package `@kaiyangjs/vue` and aligned `topokit-skill` v1.2.0.
+- Added `AGENTS.md`, LF line-ending enforcement, auto-format pre-commit hook, and `scripts/publish-packages.mjs`.
+- Added a non-blocking `github-release` job to `.github/workflows/publish.yml` (with automatic `--prerelease` tagging) and direct `--tag latest` publishing for `v*` tags.
+
+---
+
+## v1.0.0-beta.2
+
+**Release Date:** 2026-12-27
+
+### Changes & Release
+
+- Improved single-package install UX with subpath re-exports across `@kaiyangjs/vue` and `@kaiyangjs/canvas`, and unified package metadata (`Kaiyang Contributors` / `MIT`).
+- Added an OIDC `promote_latest_version` `workflow_dispatch` input to `.github/workflows/publish.yml`.
+
+### Fixes & Docs
+
+- Removed `v*` tag triggers from `.github/workflows/deploy-pages.yml` to prevent false red CI checks caused by GitHub Pages environment protection rules.
+- Fixed the playground link and demo TDZ error in docs, and removed hardcoded version numbers from READMEs.
+
+---
+
 ## v1.0.0-beta.1
 
 **Release Date:** 2026-12-26
