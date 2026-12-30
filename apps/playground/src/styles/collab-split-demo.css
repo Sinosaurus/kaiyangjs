@@ -80,8 +80,8 @@ button:disabled {
   cursor: not-allowed;
 }
 button.exit-btn {
-  background: #0284c7;
-  border-color: #0284c7;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
   color: #ffffff;
   font-weight: 600;
 }

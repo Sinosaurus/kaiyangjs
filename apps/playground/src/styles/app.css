@@ -10,8 +10,9 @@
   --pg-fill-hover: rgba(255, 255, 255, 0.12);
   --pg-text: #f4f4f5;
   --pg-text-muted: #a1a1aa;
-  --pg-accent: #3ba8ff;
-  --pg-accent-soft: rgba(59, 168, 255, 0.16);
+  --pg-accent: #3b82f6;
+  --pg-accent-soft: rgba(59, 130, 246, 0.16);
+  color-scheme: dark;
   --pg-warn: #f59e0b;
   --pg-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
   --pg-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.22);
@@ -39,8 +40,9 @@
   --pg-fill-hover: rgba(15, 23, 42, 0.09);
   --pg-text: #18181b;
   --pg-text-muted: #52525b;
-  --pg-accent: #0d99ff;
-  --pg-accent-soft: rgba(13, 153, 255, 0.11);
+  --pg-accent: #1d4ed8;
+  --pg-accent-soft: rgba(29, 78, 216, 0.1);
+  color-scheme: light;
   --pg-warn: #d97706;
   --pg-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --pg-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.05);
@@ -90,23 +92,12 @@
   letter-spacing: -0.02em;
   color: var(--pg-text);
 }
-.brand-glyph {
-  width: 20px;
-  height: 20px;
+.brand-logo {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
   border-radius: 6px;
-  background: linear-gradient(135deg, #0d99ff 0%, #2563eb 100%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(13, 153, 255, 0.35);
-}
-.brand-glyph::after {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ffffff;
-  opacity: 0.96;
 }
 .topbar-sep {
   width: 1px;
@@ -115,25 +106,8 @@
   flex-shrink: 0;
 }
 .scenario-select {
-  height: 28px;
-  max-width: 168px;
-  padding: 0 22px 0 8px;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  background: var(--pg-fill);
-  color: var(--pg-text);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  outline: none;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
-}
-.scenario-select:hover,
-.scenario-select:focus-visible {
-  background: var(--pg-fill-hover);
-  border-color: var(--pg-border-strong);
+  width: 178px;
+  flex-shrink: 0;
 }
 
 .search-box {
@@ -639,6 +613,6 @@
     width: 124px;
   }
   .scenario-select {
-    max-width: 132px;
+    width: 142px;
   }
 }

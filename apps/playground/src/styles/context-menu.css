@@ -233,7 +233,7 @@
   color: #0972d3;
 }
 .mini-pill.active {
-  background: #0d99ff;
+  background: var(--pg-accent, #1d4ed8);
   color: #ffffff;
   font-weight: 600;
 }

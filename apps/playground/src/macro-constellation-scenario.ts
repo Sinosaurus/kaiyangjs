@@ -8,6 +8,7 @@ import {
 } from '@kaiyangjs/core';
 import { computeBalancedGridColumns } from '@kaiyangjs/layout';
 import { createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
+import { resolveBusinessCircleStyle } from './node-visual-style';
 
 export const iconLabelBelowPack: DomainPackDefinition = {
   name: 'playground:icon-label-below-pack',
@@ -43,44 +44,65 @@ export const iconLabelBelowPack: DomainPackDefinition = {
           viewBox: 24,
           svgPath: 'M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.2 8.8 4.2 4.2 0 0 0 7 18Z',
         });
+        ctx.icons.register({
+          name: 'net-switch',
+          viewBox: 24,
+          svgPath:
+            'M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9ZM7 10h10M7 14h6',
+        });
+        ctx.icons.register({
+          name: 'net-server',
+          viewBox: 24,
+          svgPath:
+            'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v4A1.5 1.5 0 0 1 18.5 11h-13A1.5 1.5 0 0 1 4 9.5v-4ZM4 14.5A1.5 1.5 0 0 1 5.5 13h13a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-4ZM7.5 7.5h.01M7.5 16.5h.01',
+        });
       },
     },
   ],
   nodeTemplates: [
     {
       type: 'icon-label-below',
-      size: { width: 68, height: 68 },
+      size: { width: 50, height: 50 },
       shape: 'circle',
       primitives: [
         {
           kind: 'rect',
-          id: 'shape',
+          id: 'bg',
           box: { x: 0, y: 0, w: '100%', h: '100%' },
           radius: { bind: 'attrs.shapeRadius', fallback: 9999 },
-          fill: { bind: 'attrs.shapeFill', fallback: '#888888' },
-          stroke: { bind: 'attrs.shapeStroke', fallback: '#1677FF' },
+          fill: 'transparent',
+          stroke: { bind: 'attrs.shapeStroke', fallback: '#1D4ED8' },
           strokeWidth: 2,
+        },
+        {
+          kind: 'rect',
+          id: 'disc',
+          box: { x: 1, y: 1, w: '100%-2', h: '100%-2' },
+          radius: 9999,
+          fill: { bind: 'attrs.shapeFill', fallback: '#1E3A5F' },
+          stroke: 'transparent',
+          strokeWidth: 0,
+        },
+        {
+          kind: 'rect',
+          id: 'innerRim',
+          box: { x: 4, y: 4, w: '100%-8', h: '100%-8' },
+          radius: 9999,
+          fill: 'transparent',
+          stroke: 'rgba(255, 255, 255, 0.28)',
+          strokeWidth: 0.9,
         },
         {
           kind: 'icon',
           id: 'icon',
-          box: { x: '26%', y: '26%', w: '48%', h: '48%' },
-          icon: { bind: 'attrs.iconName', fallback: 'dot-core' },
+          box: { x: '25%', y: '25%', w: '50%', h: '50%' },
+          icon: { bind: 'attrs.iconName', fallback: 'net-router' },
           tint: { bind: 'attrs.iconTint', fallback: '#FFFFFF' },
-        },
-        {
-          kind: 'rect',
-          id: 'labelBg',
-          box: { x: '50%-62', y: '100%+6', w: 124, h: 22 },
-          radius: { bind: 'attrs.labelRadius', fallback: 4 },
-          fill: { bind: 'attrs.labelBg', fallback: 'transparent' },
-          stroke: { bind: 'attrs.labelStroke', fallback: 'transparent' },
-          strokeWidth: 1,
         },
         {
           kind: 'text',
           id: 'labelText',
-          box: { x: '50%-62', y: '100%+9', w: 124, h: 16 },
+          box: { x: '50%-62', y: '100%+7', w: 124, h: 16 },
           text: { bind: 'label', fallback: '文字描述' },
           font: { token: 'font.node.title' },
           color: { bind: 'attrs.labelColor', fallback: { token: 'color.text.primary' } },
@@ -129,20 +151,15 @@ function resolveCircleIconStyle(
   isCritical: boolean,
   isWarn: boolean
 ): Record<string, unknown> {
-  const useRedDot = !isHub && !isHotspot && devType === 'switch' && index % 2 === 0;
-  const iconName = useRedDot
-    ? 'dot-core'
-    : devType === 'router'
-      ? 'net-router'
-      : devType === 'firewall'
-        ? 'net-shield'
-        : devType === 'server'
-          ? index % 3 === 0
-            ? 'net-db'
-            : 'net-cloud'
-          : 'net-router';
-  const iconTint = useRedDot ? '#FF1E1E' : '#FFFFFF';
-  const shapeStroke = isCritical ? '#EF4444' : isWarn ? '#F59E0B' : '#1677FF';
+  const effectiveDevType =
+    devType === 'server' && index % 3 === 0 ? 'database' : devType === 'server' ? 'cloud' : devType;
+  const palette = resolveBusinessCircleStyle({
+    devType: effectiveDevType,
+    status: isCritical ? 'down' : isWarn ? 'degraded' : 'up',
+    severity: isCritical ? 'critical' : isWarn ? 'warning' : 'normal',
+    isHub,
+    isHotspot,
+  });
   const badges =
     isHub || isHotspot
       ? [
@@ -153,20 +170,19 @@ function resolveCircleIconStyle(
             placement: 'border',
             shape: 'circle',
             size: 'md',
-            fill: '#EF4444',
+            fill: '#DC2626',
             stroke: '#FFFFFF',
-            strokeWidth: 1.5,
+            strokeWidth: 1.8,
           },
         ]
       : undefined;
 
   return {
-    iconName,
-    iconTint,
-    shapeFill: '#888888',
-    shapeStroke,
+    iconName: palette.iconName,
+    iconTint: palette.iconTint,
+    shapeFill: palette.shapeFill,
+    shapeStroke: palette.shapeStroke,
     shapeRadius: 9999,
-    labelBg: 'transparent',
     ...(badges ? { badges } : {}),
   };
 }

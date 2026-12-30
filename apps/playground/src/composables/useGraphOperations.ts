@@ -9,6 +9,7 @@ import type {
 import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@kaiyangjs/layout';
 import { createTopologyAnonymizer, executeAiLayoutPlan, validatePrivateLlmEndpoint } from '@kaiyangjs/plugin-ai-layout';
 import { LAYOUT_OPTIONS, type TopoViewExposed, type UiEdgeStyle } from '../types';
+import { resolveBusinessCircleStyle } from '../node-visual-style';
 
 export interface GraphOperationsDeps {
   engineInstance: ShallowRef<TopoEngineInstance | null>;
@@ -275,9 +276,10 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
       const idx = nextDynamicIndex();
       const nid = `node-inc-${idx}`;
       addedIds.push(nid);
+      const palette = resolveBusinessCircleStyle({ devType: 'server', status: 'up' });
       upsertNodes.push({
         id: nid,
-        type: 'device-card',
+        type: 'icon-label-below',
         label: `增量节点-${idx}`,
         groupId: newGroupId,
         attrs: {
@@ -287,6 +289,8 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
           secZone: 'app',
           status: 'up',
           metrics: { cpu: 32 + i * 11 },
+          ...palette,
+          shapeRadius: 9999,
         },
       });
       upsertEdges.push({
@@ -523,11 +527,12 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     if (!eng) return;
     const idx = nextDynamicIndex();
     const nodeId = `srv-burst-${idx}`;
+    const alarmPalette = resolveBusinessCircleStyle({ devType: 'server', status: 'degraded' });
     eng.execute('graph.applyPatch', {
       upsertNodes: [
         {
           id: nodeId,
-          type: 'device-card',
+          type: 'icon-label-below',
           label: `扩容计算节点-0${idx}`,
           groupId: null,
           attrs: {
@@ -538,6 +543,21 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
             status: 'degraded',
             alarmCount: 3,
             metrics: { cpu: 86 },
+            ...alarmPalette,
+            shapeRadius: 9999,
+            badges: [
+              {
+                id: 'b-alarm',
+                text: '3',
+                anchor: 'top-right',
+                placement: 'border',
+                shape: 'circle',
+                size: 'md',
+                fill: '#DC2626',
+                stroke: '#FFFFFF',
+                strokeWidth: 1.8,
+              },
+            ],
           },
         },
       ],

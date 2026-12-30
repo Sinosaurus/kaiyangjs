@@ -49,6 +49,8 @@ defineProps<{
   minimapH: number;
   selectedIds: readonly ElementId[];
   showInspector: boolean;
+  hideInspector?: boolean;
+  hideLegend?: boolean;
   selectedPrimaryDetail: InspectorDetail | null;
   activeBackend: string;
   statsSummary: { nodes: number; edges: number; groups: number };
@@ -236,7 +238,7 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
     </span>
   </div>
 
-  <aside class="legend-panel" :class="{ 'is-light': light, 'is-collapsed': !legendExpanded }">
+  <aside v-if="!hideLegend" class="legend-panel" :class="{ 'is-light': light, 'is-collapsed': !legendExpanded }">
     <button
       type="button"
       class="legend-header"
@@ -308,7 +310,7 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
     </button>
   </div>
 
-  <aside v-if="showInspector" class="inspector" :class="{ 'is-light': light }">
+  <aside v-if="showInspector && !hideInspector" class="inspector" :class="{ 'is-light': light }">
     <div v-if="selectedPrimaryDetail" class="panel-section">
       <h4>
         <span>{{ selectedPrimaryDetail.kind }}: {{ selectedPrimaryDetail.title }}</span>
@@ -388,8 +390,8 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
         :width="minimapProj.viewportRect.width"
         :height="minimapProj.viewportRect.height"
         rx="2"
-        fill="rgba(13, 153, 255, 0.14)"
-        stroke="#0d99ff"
+        fill="rgba(29, 78, 216, 0.12)"
+        stroke="#1d4ed8"
         stroke-width="1.5"
       />
     </svg>

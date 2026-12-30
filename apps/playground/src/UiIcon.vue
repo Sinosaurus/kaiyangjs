@@ -1,6 +1,7 @@
 <script setup lang="ts">
 export type UiIconName =
   | 'activity'
+  | 'alert-triangle'
   | 'check'
   | 'compass'
   | 'copy'
@@ -22,7 +23,10 @@ export type UiIconName =
   | 'layout'
   | 'lock'
   | 'map'
+  | 'monitor'
   | 'palette'
+  | 'panel-left'
+  | 'panel-right'
   | 'pause'
   | 'pin'
   | 'play'
@@ -55,6 +59,7 @@ const props = withDefaults(
 
 const PATHS: Record<UiIconName, string> = {
   activity: 'M22 12h-4l-3 9L9 3l-3 9H2',
+  'alert-triangle': 'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z M12 9v4 M12 17h.01',
   check: 'M20 6 9 17l-5-5',
   compass: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.2 5.8-2.1 6.3-6.3 2.1 2.1-6.3 6.3-2.1Z',
   copy: 'M8 8h12v12H8z M4 16V4h12',
@@ -78,7 +83,10 @@ const PATHS: Record<UiIconName, string> = {
   layout: 'M3 4h7v7H3z M14 4h7v5h-7z M14 13h7v7h-7z M3 15h7v5H3z',
   lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
   map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z M9 4v14 M15 6v14',
+  monitor: 'M2 4h20v13H2z M8 21h8 M12 17v4',
   palette: 'M12 3a9 9 0 0 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4a5 5 0 0 0 0-9h-4z',
+  'panel-left': 'M3 4h18v16H3z M9 4v16',
+  'panel-right': 'M3 4h18v16H3z M15 4v16',
   pause: 'M7 5h3v14H7z M14 5h3v14h-3z',
   pin: 'M12 17v5 M7 4h10l-1.5 6 2.5 3H6l2.5-3L7 4z',
   play: 'M6 4l14 8-14 8V4z',
@@ -89,7 +97,7 @@ const PATHS: Record<UiIconName, string> = {
     'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4.2-4.2',
   settings:
-    'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1-2 3.5-.2-.1a1.6 1.6 0 0 0-1.9.3l-.1.1h-4l-.1-.1a1.6 1.6 0 0 0-1.9-.3l-.2.1-2-3.5.1-.1a1.6 1.6 0 0 0 .3-1.8v-.2a1.6 1.6 0 0 0-.3-1.8l-.1-.1 2-3.5.2.1a1.6 1.6 0 0 0 1.9-.3l.1-.1h4l.1.1a1.6 1.6 0 0 0 1.9.3l.2-.1 2 3.5-.1.1a1.6 1.6 0 0 0-.3 1.8z',
+    'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   sliders: 'M4 7h16 M4 17h16 M9 4v6 M15 14v6',
   sparkle: 'M12 3l2 5.5L19.5 10.5 14 12.5 12 18l-2-5.5-5.5-2L10 8.5 12 3z',
   square: 'M4 4h16v16H4z',

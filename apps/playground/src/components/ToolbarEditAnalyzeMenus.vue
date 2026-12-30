@@ -67,7 +67,7 @@ const emit = defineEmits<{
       :class="{ active: openMenu === 'edit' }"
       @click="emit('toggle-menu', 'edit')"
     >
-      <UiIcon name="edit" :size="13" /><span>{{ t('menu.edit') }}</span>
+      <UiIcon name="edit" :size="14" /><span>{{ t('menu.edit') }}</span>
     </button>
     <div v-if="openMenu === 'edit'" class="menu-panel menu-panel-wide">
       <div class="menu-section">{{ t('menu.editNodes') }}</div>
@@ -287,7 +287,7 @@ const emit = defineEmits<{
           min="0.4"
           max="3.0"
           step="0.1"
-          style="flex: 1; accent-color: #38bdf8; cursor: pointer"
+          style="flex: 1; accent-color: var(--pg-accent); cursor: pointer"
           :title="t('menu.edgeWidthScaleTitle')"
           @input="emit('update:edgeWidthScale', Number(($event.target as HTMLInputElement).value))"
         />
@@ -308,7 +308,7 @@ const emit = defineEmits<{
           min="10"
           max="64"
           step="2"
-          style="flex: 1; accent-color: #38bdf8; cursor: pointer"
+          style="flex: 1; accent-color: var(--pg-accent); cursor: pointer"
           :title="t('menu.parallelGapTitle')"
           @input="emit('update:parallelGap', Number(($event.target as HTMLInputElement).value))"
         />
@@ -331,7 +331,7 @@ const emit = defineEmits<{
       :class="{ active: openMenu === 'analyze', accent: hasFlowAnim || analysisHighlightSize > 0 }"
       @click="emit('toggle-menu', 'analyze')"
     >
-      <UiIcon name="activity" :size="13" /><span>{{ t('menu.analyze') }}</span>
+      <UiIcon name="activity" :size="14" /><span>{{ t('menu.analyze') }}</span>
     </button>
     <div v-if="openMenu === 'analyze'" class="menu-panel">
       <div class="menu-section">{{ t('menu.analyzeFlow') }}</div>

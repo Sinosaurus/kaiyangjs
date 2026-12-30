@@ -1,4 +1,5 @@
 import { ref, type ComputedRef, type Ref, type ShallowRef } from 'vue';
+import { resolveBusinessCircleStyle } from '../node-visual-style';
 import {
   clonePlain,
   type EdgeRouteOverride,
@@ -660,12 +661,13 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       const idx = nextDynamicIndex();
       const nodeId = `node-custom-${idx}`;
       const parentGroupId = topoViewRef.value?.drillDownGroupId ?? null;
+      const palette = resolveBusinessCircleStyle({ devType: 'server', status: 'up' });
       eng.transaction('ctx:canvas.addNode', (apply) => {
         apply({
           op: 'node.add',
           node: {
             id: nodeId,
-            type: 'device-card',
+            type: 'icon-label-below',
             label: `新建设备-${idx}`,
             groupId: parentGroupId,
             attrs: {
@@ -675,6 +677,8 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
               secZone: 'app',
               status: 'up',
               metrics: { cpu: 25 },
+              ...palette,
+              shapeRadius: 9999,
             },
           },
         });

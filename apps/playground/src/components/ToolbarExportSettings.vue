@@ -2,6 +2,7 @@
 import type { BuiltinLocaleId } from '@kaiyangjs/core';
 import type { ActiveRenderBackend, LodThresholdConfig, RendererPreference, WheelMode } from '@kaiyangjs/vue';
 import UiIcon from '../UiIcon.vue';
+import UiSelect from './UiSelect.vue';
 import type { ToolbarMenuId } from '../types';
 
 defineProps<{
@@ -46,7 +47,7 @@ const emit = defineEmits<{
       :class="{ active: openMenu === 'export' }"
       @click="emit('toggle-menu', 'export')"
     >
-      <UiIcon name="download" :size="13" /><span>{{ t('menu.export') }}</span>
+      <UiIcon name="download" :size="14" /><span>{{ t('menu.export') }}</span>
     </button>
     <div v-if="openMenu === 'export'" class="menu-panel">
       <div class="menu-section">{{ t('menu.exportSection') }}</div>
@@ -63,15 +64,19 @@ const emit = defineEmits<{
       </button>
       <div class="menu-row">
         <span class="menu-label">{{ t('menu.pngScale') }}</span>
-        <select
-          :value="exportScale"
-          class="menu-select"
-          @change="emit('update:exportScale', Number(($event.target as HTMLSelectElement).value))"
-        >
-          <option :value="1">{{ t('menu.png1x') }}</option>
-          <option :value="2">{{ t('menu.png2x') }}</option>
-          <option :value="4">{{ t('menu.png4x') }}</option>
-        </select>
+        <UiSelect
+          size="sm"
+          align="right"
+          style="flex: 1; min-width: 0"
+          :model-value="exportScale"
+          :options="[
+            { value: 1, label: t('menu.png1x') },
+            { value: 2, label: t('menu.png2x') },
+            { value: 4, label: t('menu.png4x') },
+          ]"
+          :min-menu-width="148"
+          @update:model-value="emit('update:exportScale', Number($event))"
+        />
       </div>
       <button
         type="button"
@@ -94,33 +99,41 @@ const emit = defineEmits<{
       :class="{ active: openMenu === 'settings' }"
       @click="emit('toggle-menu', 'settings')"
     >
-      <UiIcon name="settings" :size="13" /><span>{{ t('menu.settings') }}</span>
+      <UiIcon name="settings" :size="14" /><span>{{ t('menu.settings') }}</span>
     </button>
     <div v-if="openMenu === 'settings'" class="menu-panel menu-panel-right menu-panel-wide">
       <div class="menu-section">{{ t('menu.gestureRender') }}</div>
       <div class="menu-row">
         <span class="menu-label">{{ t('menu.wheelMode') }}</span>
-        <select
-          :value="wheelMode"
-          class="menu-select"
-          @change="emit('update:wheelMode', ($event.target as HTMLSelectElement).value as WheelMode)"
-        >
-          <option value="auto">{{ t('wheel.auto') }}</option>
-          <option value="zoom">{{ t('wheel.zoom') }}</option>
-          <option value="pan">{{ t('wheel.pan') }}</option>
-        </select>
+        <UiSelect
+          size="sm"
+          align="right"
+          style="flex: 1; min-width: 0"
+          :model-value="wheelMode"
+          :options="[
+            { value: 'auto', label: t('wheel.auto') },
+            { value: 'zoom', label: t('wheel.zoom') },
+            { value: 'pan', label: t('wheel.pan') },
+          ]"
+          :min-menu-width="160"
+          @update:model-value="emit('update:wheelMode', $event as WheelMode)"
+        />
       </div>
       <div class="menu-row">
         <span class="menu-label">{{ t('menu.renderer') }}</span>
-        <select
-          :value="rendererPref"
-          class="menu-select"
-          @change="emit('update:rendererPref', ($event.target as HTMLSelectElement).value as RendererPreference)"
-        >
-          <option value="auto">Auto ({{ activeBackend.toUpperCase() }})</option>
-          <option value="webgl2">WebGL2</option>
-          <option value="canvas2d">Canvas2D</option>
-        </select>
+        <UiSelect
+          size="sm"
+          align="right"
+          style="flex: 1; min-width: 0"
+          :model-value="rendererPref"
+          :options="[
+            { value: 'auto', label: `Auto (${activeBackend.toUpperCase()})` },
+            { value: 'webgl2', label: 'WebGL2' },
+            { value: 'canvas2d', label: 'Canvas2D' },
+          ]"
+          :min-menu-width="168"
+          @update:model-value="emit('update:rendererPref', $event as RendererPreference)"
+        />
       </div>
       <div class="menu-divider"></div>
       <div class="menu-section">{{ t('menu.uiMode') }}</div>

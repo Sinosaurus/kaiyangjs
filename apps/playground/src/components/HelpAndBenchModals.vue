@@ -77,6 +77,25 @@ function downloadBenchReportJson() {
   URL.revokeObjectURL(url);
 }
 
+const SHORTCUT_ITEMS: ReadonlyArray<{ label: string; keys: readonly string[] }> = [
+  { label: '打开全局命令面板', keys: ['⌘ / Ctrl', 'K'] },
+  { label: '切换大屏 / 管理台模式', keys: ['⌘ / Ctrl', '⇧', 'P'] },
+  { label: '撤销', keys: ['⌘ / Ctrl', 'Z'] },
+  { label: '重做', keys: ['⇧', '⌘ / Ctrl', 'Z'] },
+  { label: '复制选中节点（跨会话）', keys: ['⌘ / Ctrl', 'C'] },
+  { label: '剪切选中节点', keys: ['⌘ / Ctrl', 'X'] },
+  { label: '粘贴节点', keys: ['⌘ / Ctrl', 'V'] },
+  { label: '全选可见节点', keys: ['⌘ / Ctrl', 'A'] },
+  { label: '成组', keys: ['⌘ / Ctrl', 'G'] },
+  { label: '解组', keys: ['⇧', '⌘ / Ctrl', 'G'] },
+  { label: '上移一层 / 置前', keys: ['⌘ / Ctrl', ']'] },
+  { label: '下移一层 / 置后', keys: ['⌘ / Ctrl', '['] },
+  { label: '放大 / 缩小视图', keys: ['⌘ / Ctrl', '+ / -'] },
+  { label: '自适应全图视野', keys: ['⌘ / Ctrl', '0'] },
+  { label: '重置为 100% 缩放', keys: ['⌘ / Ctrl', '1'] },
+  { label: '清空选中 / 关闭浮层', keys: ['Esc'] },
+];
+
 defineExpose({ runE2E: handleRunBrowserE2E });
 </script>
 
@@ -156,24 +175,23 @@ defineExpose({ runE2E: handleRunBrowserE2E });
           </p>
         </section>
         <section>
-          <h4>5. 快捷键、剪贴板、旋转与分组绑定</h4>
-          <p>
-            • <strong>剪贴板与全选</strong>：<code>⌘/Ctrl+C</code> 复制、<code>⌘/Ctrl+X</code> 剪切、<code
-              >⌘/Ctrl+V</code
-            >
-            跨会话粘贴（持久化到 <code>localStorage</code>），<code>⌘/Ctrl+A</code> 全选。
-          </p>
-          <p>
-            • <strong>成组 / 解组 / 层级 / 缩放</strong>：<code>⌘/Ctrl+G</code> 成组、<code>⇧⌘/Ctrl+G</code> 解组、<code
-              >⌘/Ctrl+]/[</code
-            >
-            调层级、<code>⌘/Ctrl++/-/0/1</code> 缩放与自适应视口。
-          </p>
-          <p>
+          <h4>5. 快捷键速查</h4>
+          <ul class="shortcut-list">
+            <li v-for="item in SHORTCUT_ITEMS" :key="item.label" class="shortcut-row">
+              <span class="shortcut-desc">{{ item.label }}</span>
+              <span class="shortcut-keys">
+                <template v-for="(key, idx) in item.keys" :key="key">
+                  <span v-if="idx > 0" class="shortcut-plus">+</span>
+                  <kbd class="shortcut-kbd">{{ key }}</kbd>
+                </template>
+              </span>
+            </li>
+          </ul>
+          <p class="shortcut-note">
             • <strong>节点旋转与端口</strong>：选中节点拖动上方旋转手柄（按住 <code>Shift</code> 以 15°
             吸附）；端口支持直接拖拽连线与重连。
           </p>
-          <p>
+          <p class="shortcut-note">
             • <strong>分组包围盒绑定</strong>：右键点击已展开分组，在菜单中支持一键「按包围盒绑定 / 同步包围盒 /
             解绑全部」。
           </p>
@@ -387,5 +405,63 @@ button.accent {
 .fail-cell {
   color: #dc2626;
   font-weight: 700;
+}
+.shortcut-list {
+  list-style: none;
+  margin: 6px 0 10px;
+  padding: 0;
+  border-top: 1px solid var(--pg-border);
+}
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--pg-border);
+  transition: background-color 120ms ease;
+}
+.shortcut-row:hover {
+  background: var(--pg-fill);
+}
+.shortcut-desc {
+  color: var(--pg-text);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.shortcut-plus {
+  color: var(--pg-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.shortcut-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid var(--pg-border-strong);
+  border-bottom-width: 2px;
+  background: var(--pg-fill);
+  color: var(--pg-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.shortcut-note {
+  margin-top: 6px;
+  color: var(--pg-text-muted);
+  font-size: 12px;
 }
 </style>

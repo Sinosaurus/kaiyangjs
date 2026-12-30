@@ -29,12 +29,18 @@ import {
 } from '@kaiyangjs/vue';
 import ContextMenu from './ContextMenu.vue';
 import UiIcon from './UiIcon.vue';
+import UiSelect from './components/UiSelect.vue';
+import kaiyangLogo from './assets/kaiyang-logo.svg';
 import HelpAndBenchModals from './components/HelpAndBenchModals.vue';
 import TacticalPlotDock from './components/TacticalPlotDock.vue';
 import VisibilityPanel from './components/VisibilityPanel.vue';
 import View3DControls from './components/View3DControls.vue';
 import StageOverlays from './components/StageOverlays.vue';
 import CanvasToolDock from './components/CanvasToolDock.vue';
+import AdminLeftRail from './components/AdminLeftRail.vue';
+import AdminInspectorRail from './components/AdminInspectorRail.vue';
+import DisplayShell from './components/DisplayShell.vue';
+import DisplayConsoleDrawer from './components/DisplayConsoleDrawer.vue';
 import ToolbarEditAnalyzeMenus from './components/ToolbarEditAnalyzeMenus.vue';
 import ToolbarExportSettings from './components/ToolbarExportSettings.vue';
 import ToolbarLayoutMenu from './components/ToolbarLayoutMenu.vue';
@@ -47,6 +53,9 @@ import { MINIMAP_H, MINIMAP_W, useWorkbenchPanels } from './composables/useWorkb
 import { useWorkbenchCoreHelpers, useWorkbenchRuntime } from './composables/useWorkbenchRuntime';
 import { resolveInitialPlaygroundLocale } from './i18n';
 import { useAppStageHelpers } from './composables/useAppStageHelpers';
+import { useAppActions } from './composables/useAppActions';
+import { useShellMode } from './composables/useShellMode';
+import { useShellBindings } from './composables/useShellBindings';
 
 const CollabSplitDemo = defineAsyncComponent(() => import('./CollabSplitDemo.vue'));
 const CommandPalette = defineAsyncComponent(() => import('./CommandPalette.vue'));
@@ -337,97 +346,41 @@ const {
   disposeFlowAndTelemetry,
 });
 
-function handleCopySelection() {
-  const res = topoViewRef.value?.copy?.();
-  flashToast(res ? '已复制选中节点到跨会话剪贴板' : '请先选中节点');
-}
-function handleCutSelection() {
-  const res = topoViewRef.value?.cut?.();
-  flashToast(res ? '已剪切选中节点到跨会话剪贴板' : '请先选中节点');
-}
-function handlePasteClipboard() {
-  const res = topoViewRef.value?.paste?.();
-  flashToast(res ? '已从剪贴板粘贴节点' : '剪贴板为空');
-}
-function handleAlignNodes(type: 'left' | 'right' | 'top' | 'bottom' | 'center-x' | 'center-y') {
-  topoViewRef.value?.alignNodes?.(type);
-  flashToast(`已执行对齐：${type}`);
-}
-function handleDistributeNodes(axis: 'horizontal' | 'vertical') {
-  topoViewRef.value?.distributeNodes?.(axis);
-  flashToast(axis === 'horizontal' ? '已执行水平等距分布' : '已执行垂直等距分布');
-}
-function handleRotateNodes(deg: number, relative: boolean) {
-  topoViewRef.value?.rotateNodes?.(deg, undefined, relative);
-  flashToast(relative ? `已旋转 ${deg > 0 ? '+' : ''}${deg}°` : `已重置角度为 ${deg}°`);
-}
-function handleToggleNodePorts() {
-  const eng = engineInstance.value;
-  const nid = selectedNodeIds.value[0];
-  if (!eng || !nid) return;
-  const curPorts = eng.state.getNode(nid)?.ports ?? [];
-  const nextPorts =
-    curPorts.length >= 4
-      ? [
-          { id: 'p-left', side: 'left' as const, offset: 0.5, label: 'IN' },
-          { id: 'p-right', side: 'right' as const, offset: 0.5, label: 'OUT' },
-        ]
-      : [
-          { id: 'p-top', side: 'top' as const, offset: 0.5, label: 'T' },
-          { id: 'p-right', side: 'right' as const, offset: 0.5, label: 'R' },
-          { id: 'p-bot', side: 'bottom' as const, offset: 0.5, label: 'B' },
-          { id: 'p-left', side: 'left' as const, offset: 0.5, label: 'L' },
-        ];
-  topoViewRef.value?.setNodePorts?.(nid, nextPorts);
-  flashToast(`已将节点端口切换为 ${nextPorts.length} 端口`);
-}
-function handleToggleParallelReflow() {
-  if (parallelReflowActive.value) {
-    parallelReflowActive.value = false;
-    parallelReflowAnims.value = {};
-    flashToast('已停止多线并行箭头回流动画');
-    return;
-  }
-  const eng = engineInstance.value;
-  if (!eng) return;
-  const edges = eng.getDocument().graph.edges.slice(0, 6);
-  const next: Record<string, EdgeAnimationConfig> = {};
-  edges.forEach((e, idx) => {
-    next[e.id] = {
-      enabled: true,
-      effect: 'arrow-flow',
-      direction: 'ping-pong',
-      reflow: true,
-      speed: 1.2,
-      packetCount: 2,
-      color: idx % 2 === 0 ? '#0ea5e9' : '#f59e0b',
-      order: idx + 1,
-    };
-  });
-  parallelReflowAnims.value = next;
-  parallelReflowActive.value = true;
-  flashToast(`已开启 ${edges.length} 条连线并行箭头回流动画 (ping-pong)`);
-}
-
-function handleQuickDrillMacro(kind: 'tiny' | 'mega') {
-  const gid = kind === 'tiny' ? 'mc-grp-0-3' : 'mc-grp-1-2';
-  if (!engineInstance.value?.state.getGroup(gid)) {
-    flashToast('请先切换到「宏观星图」演示场景');
-    return;
-  }
-  topoViewRef.value?.drillDownGroup?.(gid);
-}
-function handleUpdateDrillOptions(patch: Partial<DrillDownOptions>) {
-  drillDownOptions.value = { ...drillDownOptions.value, ...patch };
-}
-function handleSelectMacroStyle(style: MacroConstellationVisualStyle) {
-  macroVisualStyle.value = style;
-  themeId.value = style === 'observatory' || style === 'nebula-glass' ? 'dark' : 'light';
-  viewMode.value = style === 'isometric-25d' ? '2.5d' : '2d';
-  if (style === 'isometric-25d') {
-    showView3dControls.value = false;
-  }
-}
+const {
+  handleCopySelection,
+  handleCutSelection,
+  handlePasteClipboard,
+  handleAlignNodes,
+  handleDistributeNodes,
+  handleRotateNodes,
+  handleToggleNodePorts,
+  handleToggleParallelReflow,
+  handleQuickDrillMacro,
+  handleUpdateDrillOptions,
+  handleSelectMacroStyle,
+  handleToggleDenseDenoise,
+  handleToggleDisplayFlow,
+  handleToggleMacroMode,
+  handleToggleFocusMode,
+} = useAppActions({
+  engineInstance,
+  topoViewRef,
+  selectedNodeIds,
+  parallelReflowActive,
+  parallelReflowAnims,
+  drillDownOptions,
+  macroConstellation,
+  macroVisualStyle,
+  themeId,
+  viewMode,
+  showView3dControls,
+  locale,
+  focusMode,
+  flowAnim,
+  startFlowAnimation,
+  stopFlowAnimation,
+  flashToast,
+});
 
 const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroAlert, toggleViewMode25D } =
   useAppStageHelpers({
@@ -441,6 +394,164 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
     showView3dControls,
     flashToast,
   });
+
+const {
+  shellMode,
+  showLeftRail,
+  displayConsoleOpen,
+  displayDockIdle,
+  touring,
+  railGroups,
+  displayAlertNodes,
+  st,
+  enterDisplayMode,
+  exitDisplayMode,
+  scheduleIdleFade,
+  focusDisplayNode,
+  focusNextDisplayAlert,
+  focusRailGroup,
+  toggleTour,
+} = useShellMode({
+  engineInstance,
+  topoViewRef,
+  selectedIds,
+  revisionTick,
+  liveTelemetryVersion,
+  themeId,
+  locale,
+  openMenu,
+  flashToast,
+});
+
+const { adminLeftRailBind, displayShellBind, displayConsoleBind, stageOverlaysBind } = useShellBindings({
+  t,
+  st,
+  scenarioLabel: computed(() => t(`scenario.${activeScenario.value}.label`)),
+  isReadonly,
+  resizable,
+  autoGroupCollapseOnZoom,
+  legendItems,
+  disabledLegendKeys,
+  getLegendSwatchColor,
+  railGroups,
+  hiddenElementsCount,
+  selectedIds,
+  selectedNodeIds,
+  selectedEdgeIds,
+  canDetachSelection,
+  selectedLayout,
+  spacingScale,
+  layoutNodeGap,
+  layoutRankGap,
+  zoneDim,
+  edgeAnchorMode,
+  edgeWidthScale,
+  parallelGap,
+  activeLodTier,
+  activeBackend,
+  macroConstellation,
+  macroVisualStyle,
+  drillDownOptions,
+  viewMode,
+  statsSummary,
+  telemetrySnap,
+  displayAlertNodes,
+  displayConsoleOpen,
+  touring,
+  flowActive: computed(() => Boolean(flowAnim.value)),
+  displayDockIdle,
+  parallelReflowActive,
+  analysisHighlightSize: computed(() => analysisHighlight.value.size),
+  liveTelemetryActive,
+  liveTelemetryVersion,
+  hasDiffBaseline: computed(() => Boolean(diffBaseline.value)),
+  diffActive,
+  diffSummaryText,
+  showTacticalDock,
+  showVisibilityPanel,
+  exportScale,
+  wheelMode,
+  rendererPref,
+  themeId,
+  locale,
+  lodConfig,
+  showLeftRail,
+  showCollabMode,
+  showBenchModal,
+  showHelpModal,
+  showCommandPalette,
+  toggleLegendKey,
+  focusRailGroup,
+  handleRunLayout,
+  handleRunSelectionLayout,
+  handleApplySpacingPreset,
+  handleScaleSpacing,
+  handleRunIncrementalLayout,
+  handleDemoIncrementalAdd,
+  handleSimulatePrivateAiLayout,
+  handleInjectAlarmDevice,
+  handleCreateGroup,
+  handleDetachFromGroup,
+  handleToggleAllGroups,
+  handleCopySelection,
+  handleCutSelection,
+  handlePasteClipboard,
+  handleAlignNodes,
+  handleDistributeNodes,
+  handleRotateNodes,
+  handleToggleNodePorts,
+  handleApplyEdgeStyle,
+  toggleEdgeAnchorMode,
+  exitDisplayMode,
+  toggleTour,
+  focusNextDisplayAlert,
+  focusDisplayNode,
+  toggleViewMode25D,
+  handleToggleDisplayFlow,
+  handleToggleMacroMode,
+  handleSelectMacroStyle,
+  handleQuickDrillMacro,
+  handleUpdateDrillOptions,
+  handleToggleDenseDenoise,
+  toggleTacticalDock,
+  startFlowAnimation,
+  stopFlowAnimation,
+  handleToggleParallelReflow,
+  handleRunNHop,
+  handleRunShortestPath,
+  clearAnalysisHighlight,
+  toggleLiveTelemetry,
+  captureDiffBaseline,
+  toggleDiffCompare,
+  handleExportSvg,
+  handleExportPng,
+  resetLodThresholds,
+  drillDownGroupId,
+  macroAlertCount: computed(() => macroAlertIds.value.length),
+  currentZoom,
+  showLodJumpers,
+  showMinimap,
+  minimapProj,
+  minimapW: MINIMAP_W,
+  minimapH: MINIMAP_H,
+  showInspector,
+  selectedPrimaryDetail,
+  focusNextMacroAlert,
+  resetMacroView: () => {
+    topoViewRef.value?.exitDrillDown?.();
+    topoViewRef.value?.fitView?.({ animate: true, durationMs: 320 });
+  },
+  clearDiffOverlay,
+  handleShowAllHidden,
+  stepZoom,
+  resetZoomCenter: () => topoViewRef.value?.zoomToCenter?.(1),
+  jumpToLodTier,
+  onMinimapDown,
+  onMinimapMove,
+  onMinimapUp,
+  shellMode,
+  restoreDemoTopology,
+});
 </script>
 
 <template>
@@ -451,24 +562,36 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
     :locale="locale"
     @exit="showCollabMode = false"
   />
-  <div v-else class="workbench" :class="themeId === 'light' ? 'is-light' : 'is-dark'">
-    <header class="toolbar">
+  <div
+    v-else
+    class="workbench"
+    :class="[
+      themeId === 'light' ? 'is-light' : 'is-dark',
+      shellMode === 'display' ? 'is-shell-display' : 'is-shell-admin',
+    ]"
+    @pointermove="shellMode === 'display' && scheduleIdleFade()"
+  >
+    <header v-if="shellMode === 'admin'" class="toolbar">
       <div class="topbar-left">
         <div class="brand-mark">
-          <span class="brand-glyph" aria-hidden="true"></span>
+          <img :src="kaiyangLogo" alt="Kaiyang" class="brand-logo" width="24" height="24" />
           <span>Kaiyang</span>
         </div>
         <span class="topbar-sep"></span>
-        <select
+        <UiSelect
           class="scenario-select"
-          :value="activeScenario"
+          :model-value="activeScenario"
+          :options="
+            DEMO_SCENARIOS.map((sc) => ({
+              value: sc.id,
+              label: t(`scenario.${sc.id}.label`),
+              description: t(`scenario.${sc.id}.desc`),
+            }))
+          "
           :title="t('scenario.switchTitle')"
-          @change="switchDemoScenario(($event.target as HTMLSelectElement).value as DemoScenarioId)"
-        >
-          <option v-for="sc in DEMO_SCENARIOS" :key="sc.id" :value="sc.id" :title="t(`scenario.${sc.id}.desc`)">
-            {{ t(`scenario.${sc.id}.label`) }}
-          </option>
-        </select>
+          :min-menu-width="290"
+          @change="switchDemoScenario($event as DemoScenarioId)"
+        />
         <div class="search-box">
           <UiIcon name="search" :size="13" class="search-icon" />
           <input v-model="searchQuery" type="text" :placeholder="t('search.placeholder')" />
@@ -611,278 +734,225 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           :title="showInspector ? t('toolbar.inspectorCloseTitle') : t('toolbar.inspectorOpenTitle')"
           @click="showInspector = !showInspector"
         >
-          <UiIcon name="info" :size="13" />
+          <UiIcon name="panel-right" :size="14" />
           <span>{{ selectedPrimaryDetail ? t('toolbar.properties') : t('toolbar.inspector') }}</span>
+        </button>
+        <button type="button" class="shell-primary-btn" :title="st('enterDisplayTitle')" @click="enterDisplayMode">
+          <UiIcon name="monitor" :size="14" />
+          <span>{{ st('enterDisplay') }}</span>
         </button>
       </div>
     </header>
 
-    <main class="stage">
-      <TopoView
-        ref="topoViewRef"
-        :document="currentDoc"
-        :engine-options="engineOptions"
-        :theme="themeId"
-        :zone-dimension="zoneDim"
-        :edge-anchor-mode="edgeAnchorMode"
-        :edge-width-scale="edgeWidthScale"
-        :parallel-gap="parallelGap"
-        :edge-animations="parallelReflowAnims"
-        :focus-mode="focusMode"
-        :macro-constellation="macroConstellationConfig"
-        v-model:drill-down-group-id="drillDownGroupId"
-        :drill-down-options="drillDownOptions"
-        :view-mode="viewMode"
-        :view3d-config="view3dConfig"
-        :flow-animation="flowAnim"
-        :interaction-mode="interactionMode"
-        :connectable="true"
-        :resizable="resizable"
-        :wheel-mode="wheelMode"
-        :renderer="rendererPref"
-        :locale="locale"
-        :readonly="isReadonly"
-        :lod-config="lodConfig"
-        :min-zoom="0.05"
-        :auto-group-collapse-on-zoom="autoGroupCollapseOnZoom"
-        :lenses="activeLenses"
-        v-model:selection="selectedIds"
-        @ready="onReady"
-        @history-change="onHistoryChange"
-        @viewport-change="onViewportChange"
-        @change="revisionTick++"
-        @backend-change="onBackendChange"
-        @node-click="onNodeClick"
-        @badge-click="onBadgeClick"
-        @edge-create="onEdgeCreate"
-        @contextmenu="onCanvasContextMenu"
-      >
-        <template #tooltip="{ target }">
-          <div v-if="inspectHover(target)" class="tooltip-card">
-            <div class="tt-head">
-              <span class="tt-badge">{{ inspectHover(target)!.badge }}</span>
-              <strong>{{ inspectHover(target)!.title }}</strong>
+    <div class="workbench-body">
+      <AdminLeftRail v-if="shellMode === 'admin' && showLeftRail" v-bind="adminLeftRailBind" />
+
+      <main class="stage">
+        <button
+          v-if="shellMode === 'admin' && !showLeftRail"
+          type="button"
+          class="rail-float-toggle"
+          :title="st('openLeftRail')"
+          @click="showLeftRail = true"
+        >
+          <UiIcon name="panel-left" :size="13" />
+          <span>{{ st('openLeftRail') }}</span>
+        </button>
+        <TopoView
+          ref="topoViewRef"
+          :document="currentDoc"
+          :engine-options="engineOptions"
+          :theme="themeId"
+          :zone-dimension="zoneDim"
+          :edge-anchor-mode="edgeAnchorMode"
+          :edge-width-scale="edgeWidthScale"
+          :parallel-gap="parallelGap"
+          :edge-animations="parallelReflowAnims"
+          :focus-mode="focusMode"
+          :macro-constellation="macroConstellationConfig"
+          v-model:drill-down-group-id="drillDownGroupId"
+          :drill-down-options="drillDownOptions"
+          :view-mode="viewMode"
+          :view3d-config="view3dConfig"
+          :flow-animation="flowAnim"
+          :interaction-mode="interactionMode"
+          :connectable="true"
+          :resizable="resizable"
+          :wheel-mode="wheelMode"
+          :renderer="rendererPref"
+          :locale="locale"
+          :readonly="isReadonly"
+          :lod-config="lodConfig"
+          :min-zoom="0.05"
+          :auto-group-collapse-on-zoom="autoGroupCollapseOnZoom"
+          :lenses="activeLenses"
+          v-model:selection="selectedIds"
+          @ready="onReady"
+          @history-change="onHistoryChange"
+          @viewport-change="onViewportChange"
+          @change="revisionTick++"
+          @backend-change="onBackendChange"
+          @node-click="onNodeClick"
+          @badge-click="onBadgeClick"
+          @edge-create="onEdgeCreate"
+          @contextmenu="onCanvasContextMenu"
+        >
+          <template #tooltip="{ target }">
+            <div v-if="inspectHover(target)" class="tooltip-card">
+              <div class="tt-head">
+                <span class="tt-badge">{{ inspectHover(target)!.badge }}</span>
+                <strong>{{ inspectHover(target)!.title }}</strong>
+              </div>
+              <div v-for="[k, v] in inspectHover(target)!.rows" :key="k" class="tt-row">
+                <span>{{ k }}</span><code>{{ v }}</code>
+              </div>
             </div>
-            <div v-for="[k, v] in inspectHover(target)!.rows" :key="k" class="tt-row">
-              <span>{{ k }}</span><code>{{ v }}</code>
-            </div>
-          </div>
-        </template>
-      </TopoView>
+          </template>
+        </TopoView>
 
-      <TacticalPlotDock
-        v-if="showTacticalDock"
-        :light="themeId === 'light'"
-        :active-tool="tacticalTool"
-        :faction="tacticalFaction"
-        :dashed="defaultDashed"
-        :animated="defaultAnimated"
-        :marker-icon="defaultMarkerIcon"
-        :persist-to-doc="persistTacticalPlots"
-        :selected-plot="selectedPlot"
-        :plot-count="tacticalPlots.length"
-        :focus-label-tick="labelInputFocusTick"
-        :t="t"
-        @select-tool="selectPlotTool"
-        @set-faction="setFaction"
-        @update:dashed="defaultDashed = $event"
-        @update:animated="defaultAnimated = $event"
-        @update:marker-icon="defaultMarkerIcon = $event"
-        @toggle-persist="togglePersistTacticalPlots"
-        @undo-plot="undoPlot"
-        @redo-plot="redoPlot"
-        @update-selected="updateSelectedPlot"
-        @delete-selected="deleteSelectedPlot"
-        @load-preset="loadRedBlueDemoPreset"
-        @clear-all="clearAllPlots"
-        @close="toggleTacticalDock"
-      />
+        <TacticalPlotDock
+          v-if="showTacticalDock"
+          :light="themeId === 'light'"
+          :active-tool="tacticalTool"
+          :faction="tacticalFaction"
+          :dashed="defaultDashed"
+          :animated="defaultAnimated"
+          :marker-icon="defaultMarkerIcon"
+          :persist-to-doc="persistTacticalPlots"
+          :selected-plot="selectedPlot"
+          :plot-count="tacticalPlots.length"
+          :focus-label-tick="labelInputFocusTick"
+          :t="t"
+          @select-tool="selectPlotTool"
+          @set-faction="setFaction"
+          @update:dashed="defaultDashed = $event"
+          @update:animated="defaultAnimated = $event"
+          @update:marker-icon="defaultMarkerIcon = $event"
+          @toggle-persist="togglePersistTacticalPlots"
+          @undo-plot="undoPlot"
+          @redo-plot="redoPlot"
+          @update-selected="updateSelectedPlot"
+          @delete-selected="deleteSelectedPlot"
+          @load-preset="loadRedBlueDemoPreset"
+          @clear-all="clearAllPlots"
+          @close="toggleTacticalDock"
+        />
 
-      <VisibilityPanel
-        v-if="showVisibilityPanel"
-        :engine="engineInstance"
-        :revision-tick="revisionTick"
-        :light="themeId === 'light'"
-        :readonly="isReadonly"
-        :t="t"
-        @changed="revisionTick++"
-        @close="showVisibilityPanel = false"
-      />
+        <VisibilityPanel
+          v-if="showVisibilityPanel"
+          :engine="engineInstance"
+          :revision-tick="revisionTick"
+          :light="themeId === 'light'"
+          :readonly="isReadonly"
+          :t="t"
+          @changed="revisionTick++"
+          @close="showVisibilityPanel = false"
+        />
 
-      <View3DControls
-        v-if="viewMode === '2.5d' && showView3dControls"
-        :config="view3dConfig"
-        :light="themeId === 'light'"
-        :offset-left="showVisibilityPanel ? 292 : 12"
-        :t="t"
-        @update:config="view3dConfig = $event"
-        @exit-25d="toggleViewMode25D"
-        @close="showView3dControls = false"
-      />
+        <View3DControls
+          v-if="viewMode === '2.5d' && showView3dControls"
+          :config="view3dConfig"
+          :light="themeId === 'light'"
+          :offset-left="showVisibilityPanel ? 292 : 12"
+          :t="t"
+          @update:config="view3dConfig = $event"
+          @exit-25d="toggleViewMode25D"
+          @close="showView3dControls = false"
+        />
 
-      <div v-if="toastMessage || analysisSummary" class="toast-banner">
-        <span>{{ toastMessage || analysisSummary }}</span>
-      </div>
+        <div v-if="toastMessage || analysisSummary" class="toast-banner">
+          <span>{{ toastMessage || analysisSummary }}</span>
+        </div>
 
-      <CanvasToolDock
-        :light="themeId === 'light'"
-        :interaction-mode="interactionMode"
-        :is-readonly="isReadonly"
-        :can-undo="canUndo"
-        :can-redo="canRedo"
-        :focus-mode="focusMode"
-        :macro-constellation="macroConstellation"
-        :show-tactical-dock="showTacticalDock"
-        :tactical-count="tacticalPlots.length"
-        :view-mode="viewMode"
-        :flow-active="Boolean(flowAnim)"
-        :flow-current-step="flowAnim?.currentStep ?? 0"
-        :flow-total-steps="flowAnim?.steps.length ?? 0"
-        :flow-playing="flowPlaying"
-        :t="t"
-        @update:interaction-mode="interactionMode = $event"
-        @undo="handleUndo"
-        @redo="handleRedo"
-        @fit-view="topoViewRef?.fitView?.()"
-        @toggle-focus="
-          focusMode = !focusMode;
-          flashToast(
-            locale === 'en-US'
-              ? focusMode
-                ? 'Focus Isolation enabled: hover or select to spotlight 1-hop neighborhood'
-                : 'Focus Isolation disabled'
-              : focusMode
-                ? '已开启焦点隔离模式：悬停/选中元素可仅聚焦 1 跳链路'
-                : '已关闭焦点隔离模式'
-          );
-        "
-        @toggle-macro="
-          macroConstellation = !macroConstellation;
-          flashToast(
-            locale === 'en-US'
-              ? macroConstellation
-                ? 'Macro Constellation enabled: L0 cluster bubbles + cross-cluster bundling + visual escape'
-                : 'Switched back to standard full rendering mode'
-              : macroConstellation
-                ? '已开启宏观星图模式：L0 聚簇星云 + 跨簇边捆绑 + 视觉逃逸'
-                : '已切换为标准全量渲染模式'
-          );
-        "
-        @toggle-tactical="toggleTacticalDock"
-        @toggle-view-25d="toggleViewMode25D"
-        @flow-step="stepFlow"
-        @flow-toggle-play="toggleFlowPlay"
-        @flow-stop="stopFlowAnimation"
-      />
+        <CanvasToolDock
+          v-if="shellMode === 'admin'"
+          :light="themeId === 'light'"
+          :interaction-mode="interactionMode"
+          :is-readonly="isReadonly"
+          :can-undo="canUndo"
+          :can-redo="canRedo"
+          :focus-mode="focusMode"
+          :macro-constellation="macroConstellation"
+          :show-tactical-dock="showTacticalDock"
+          :tactical-count="tacticalPlots.length"
+          :view-mode="viewMode"
+          :flow-active="Boolean(flowAnim)"
+          :flow-current-step="flowAnim?.currentStep ?? 0"
+          :flow-total-steps="flowAnim?.steps.length ?? 0"
+          :flow-playing="flowPlaying"
+          :t="t"
+          @update:interaction-mode="interactionMode = $event"
+          @undo="handleUndo"
+          @redo="handleRedo"
+          @fit-view="topoViewRef?.fitView?.()"
+          @toggle-focus="handleToggleFocusMode"
+          @toggle-macro="handleToggleMacroMode"
+          @toggle-tactical="toggleTacticalDock"
+          @toggle-view-25d="toggleViewMode25D"
+          @flow-step="stepFlow"
+          @flow-toggle-play="toggleFlowPlay"
+          @flow-stop="stopFlowAnimation"
+        />
 
-      <StageOverlays
-        :light="themeId === 'light'"
-        :t="t"
-        :macro-constellation="macroConstellation"
-        :macro-visual-style="macroVisualStyle"
-        :drill-down-group-id="drillDownGroupId"
-        :drill-down-options="drillDownOptions"
-        :active-lod-tier="activeLodTier"
-        :group-count="statsSummary.groups"
-        :macro-alert-count="macroAlertIds.length"
-        :live-telemetry-active="liveTelemetryActive"
-        :live-telemetry-version="liveTelemetryVersion"
-        :diff-active="diffActive"
-        :diff-summary-text="diffSummaryText"
-        :hidden-elements-count="hiddenElementsCount"
-        :is-readonly="isReadonly"
-        :legend-title="t('legend.title')"
-        :legend-items="legendItems"
-        :disabled-legend-keys="disabledLegendKeys"
-        :get-legend-swatch-color="getLegendSwatchColor"
-        :current-zoom="currentZoom"
-        :show-lod-jumpers="showLodJumpers"
-        :show-minimap="showMinimap"
-        :minimap-proj="minimapProj"
-        :minimap-w="MINIMAP_W"
-        :minimap-h="MINIMAP_H"
-        :selected-ids="selectedIds"
-        :show-inspector="showInspector"
+        <DisplayShell v-if="shellMode === 'display'" v-bind="displayShellBind" />
+
+        <DisplayConsoleDrawer v-if="shellMode === 'display' && displayConsoleOpen" v-bind="displayConsoleBind" />
+
+        <StageOverlays v-bind="stageOverlaysBind" />
+
+        <ContextMenu
+          :state="ctxMenu"
+          :light="themeId === 'light'"
+          :locale="locale"
+          @action="handleContextMenuAction"
+          @close="ctxMenu.visible = false"
+          @reopen="handleContextMenuReopen"
+        />
+
+        <CommandPalette
+          v-if="showCommandPalette"
+          :visible="showCommandPalette"
+          :light="themeId === 'light'"
+          :items="commandPaletteItems"
+          :placeholder="t('cmd.placeholder')"
+          :empty-text="t('cmd.empty')"
+          @execute="executeCommandPaletteItem"
+          @close="showCommandPalette = false"
+        />
+
+        <HelpAndBenchModals
+          ref="modalsRef"
+          :show-help="showHelpModal"
+          :show-bench="showBenchModal"
+          :light="themeId === 'light'"
+          :renderer-pref="rendererPref"
+          :theme-id="themeId"
+          :locale="locale"
+          :get-telemetry-snapshot="() => topoViewRef?.getTelemetrySnapshot?.() ?? null"
+          @close-help="showHelpModal = false"
+          @close-bench="showBenchModal = false"
+          @restore-demo="restoreDemoTopology"
+          @toast="flashToast"
+        />
+      </main>
+
+      <AdminInspectorRail
+        v-if="shellMode === 'admin' && showInspector"
         :selected-primary-detail="selectedPrimaryDetail"
         :active-backend="activeBackend"
         :stats-summary="statsSummary"
         :telemetry-snap="telemetrySnap"
-        :hud-aria="t('lod.hudAria')"
-        :zoom-out-title="t('lod.zoomOut')"
-        :reset-zoom-title="t('lod.resetZoom')"
-        :zoom-in-title="t('lod.zoomIn')"
         :inspector-runtime-label="t('inspector.runtime')"
         :inspector-backend-label="t('inspector.backend')"
         :inspector-counts-label="t('inspector.counts')"
         :inspector-frame-ms-label="t('inspector.frameMs')"
         :inspector-hit-ms-label="t('inspector.hitMs')"
         :inspector-help-link-label="t('inspector.helpLink')"
-        @focus-macro-alert="focusNextMacroAlert"
-        @reset-macro="
-          topoViewRef?.exitDrillDown?.();
-          topoViewRef?.fitView?.({ animate: true, durationMs: 320 });
-        "
-        @exit-macro="macroConstellation = false"
-        @select-macro-style="handleSelectMacroStyle"
-        @drill-quick="handleQuickDrillMacro"
-        @update-drill-options="handleUpdateDrillOptions"
-        @stop-live-telemetry="toggleLiveTelemetry"
-        @clear-diff="clearDiffOverlay"
-        @open-visibility="showVisibilityPanel = true"
-        @show-all-hidden="handleShowAllHidden"
-        @toggle-legend="toggleLegendKey"
-        @step-zoom="stepZoom"
-        @reset-zoom="topoViewRef?.zoomToCenter?.(1)"
-        @toggle-lod-jumpers="showLodJumpers = !showLodJumpers"
-        @jump-lod-tier="
-          (tier) => {
-            jumpToLodTier(tier);
-            showLodJumpers = false;
-          }
-        "
-        @toggle-minimap="showMinimap = !showMinimap"
-        @close-inspector="showInspector = false"
+        :shortcuts-label="t('inspector.shortcuts')"
+        @close="showInspector = false"
         @open-help="showHelpModal = true"
-        @minimap-down="onMinimapDown"
-        @minimap-move="onMinimapMove"
-        @minimap-up="onMinimapUp"
       />
-
-      <ContextMenu
-        :state="ctxMenu"
-        :light="themeId === 'light'"
-        :locale="locale"
-        @action="handleContextMenuAction"
-        @close="ctxMenu.visible = false"
-        @reopen="handleContextMenuReopen"
-      />
-
-      <CommandPalette
-        v-if="showCommandPalette"
-        :visible="showCommandPalette"
-        :light="themeId === 'light'"
-        :items="commandPaletteItems"
-        :placeholder="t('cmd.placeholder')"
-        :empty-text="t('cmd.empty')"
-        @execute="executeCommandPaletteItem"
-        @close="showCommandPalette = false"
-      />
-
-      <HelpAndBenchModals
-        ref="modalsRef"
-        :show-help="showHelpModal"
-        :show-bench="showBenchModal"
-        :light="themeId === 'light'"
-        :renderer-pref="rendererPref"
-        :theme-id="themeId"
-        :locale="locale"
-        :get-telemetry-snapshot="() => topoViewRef?.getTelemetrySnapshot?.() ?? null"
-        @close-help="showHelpModal = false"
-        @close-bench="showBenchModal = false"
-        @restore-demo="restoreDemoTopology"
-        @toast="flashToast"
-      />
-    </main>
+    </div>
   </div>
 </template>
 

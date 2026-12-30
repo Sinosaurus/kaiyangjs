@@ -5,6 +5,7 @@ import {
   createMacroConstellationIconDemoDocument,
 } from './macro-constellation-scenario';
 import { createV3CapabilitiesDemoDocument } from './v3-capabilities-scenario';
+import { applyCircularIconNodeStyle } from './node-visual-style';
 
 export type DemoScenarioId =
   | 'itnet-default'
@@ -51,7 +52,7 @@ export const DEMO_SCENARIOS: DemoScenarioMeta[] = [
 const BADGE_IMG_SHIELD =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#2563eb"/></linearGradient></defs><rect width="64" height="64" rx="32" fill="url(#g1)"/><path d="M32 13l15 6v12c0 10.2-6.4 18.6-15 21-8.6-2.4-15-10.8-15-21V19l15-6z" fill="#ffffff" fill-opacity="0.92"/><path d="M26 32l4.5 4.5L39 27" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient></defs><rect width="64" height="64" rx="32" fill="url(#g1)"/><path d="M32 13l15 6v12c0 10.2-6.4 18.6-15 21-8.6-2.4-15-10.8-15-21V19l15-6z" fill="#ffffff" fill-opacity="0.92"/><path d="M26 32l4.5 4.5L39 27" fill="none" stroke="#1d4ed8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   );
 
 const BADGE_IMG_CLOUD =
@@ -113,7 +114,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
     },
   ];
   const fanoutPositions: Record<string, [number, number]> = {
-    'hub-fanout-core': [680, 930],
+    'hub-fanout-core': [680, 745],
   };
 
   const fanoutSpecs: Array<{
@@ -126,14 +127,14 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
     reverse?: boolean;
   }> = [
     // 左侧 4 个节点（全部连向 hub-fanout-core 左侧边，触发左侧自动扇出）
-    { id: 'fan-l1', label: '接入区-L1', deviceType: 'switch', ip: '10.88.1.1', pos: [200, 770], edgeLabel: 'GE0/1' },
-    { id: 'fan-l2', label: '接入区-L2', deviceType: 'switch', ip: '10.88.1.2', pos: [200, 875], edgeLabel: 'GE0/2' },
+    { id: 'fan-l1', label: '接入区-L1', deviceType: 'switch', ip: '10.88.1.1', pos: [200, 625], edgeLabel: 'GE0/1' },
+    { id: 'fan-l2', label: '接入区-L2', deviceType: 'switch', ip: '10.88.1.2', pos: [200, 705], edgeLabel: 'GE0/2' },
     {
       id: 'fan-l3',
       label: '接入区-L3',
       deviceType: 'server',
       ip: '10.88.1.3',
-      pos: [200, 980],
+      pos: [200, 785],
       edgeLabel: 'GE0/3',
       reverse: true,
     },
@@ -142,19 +143,19 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       label: '接入区-L4',
       deviceType: 'server',
       ip: '10.88.1.4',
-      pos: [200, 1085],
+      pos: [200, 865],
       edgeLabel: 'GE0/4',
       reverse: true,
     },
     // 右侧 4 个节点（触发右侧自动扇出）
-    { id: 'fan-r1', label: '业务节点-R1', deviceType: 'server', ip: '10.88.2.1', pos: [1160, 770], edgeLabel: '10G-1' },
-    { id: 'fan-r2', label: '业务节点-R2', deviceType: 'server', ip: '10.88.2.2', pos: [1160, 875], edgeLabel: '10G-2' },
+    { id: 'fan-r1', label: '业务节点-R1', deviceType: 'server', ip: '10.88.2.1', pos: [1160, 625], edgeLabel: '10G-1' },
+    { id: 'fan-r2', label: '业务节点-R2', deviceType: 'server', ip: '10.88.2.2', pos: [1160, 705], edgeLabel: '10G-2' },
     {
       id: 'fan-r3',
       label: '业务节点-R3',
       deviceType: 'server',
       ip: '10.88.2.3',
-      pos: [1160, 980],
+      pos: [1160, 785],
       edgeLabel: '10G-3',
       reverse: true,
     },
@@ -163,7 +164,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       label: '业务节点-R4',
       deviceType: 'server',
       ip: '10.88.2.4',
-      pos: [1160, 1085],
+      pos: [1160, 865],
       edgeLabel: '10G-4',
       reverse: true,
     },
@@ -173,7 +174,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       label: '安全探针-T1',
       deviceType: 'firewall',
       ip: '10.88.3.1',
-      pos: [410, 720],
+      pos: [410, 565],
       edgeLabel: 'Mirror-1',
     },
     {
@@ -181,18 +182,18 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       label: '流控网关-T2',
       deviceType: 'router',
       ip: '10.88.3.2',
-      pos: [590, 720],
+      pos: [590, 565],
       edgeLabel: 'Mirror-2',
     },
-    { id: 'fan-t3', label: '日志审计-T3', deviceType: 'server', ip: '10.88.3.3', pos: [770, 720], edgeLabel: 'Syslog' },
-    { id: 'fan-t4', label: '告警中心-T4', deviceType: 'server', ip: '10.88.3.4', pos: [950, 720], edgeLabel: 'SNMP' },
+    { id: 'fan-t3', label: '日志审计-T3', deviceType: 'server', ip: '10.88.3.3', pos: [770, 565], edgeLabel: 'Syslog' },
+    { id: 'fan-t4', label: '告警中心-T4', deviceType: 'server', ip: '10.88.3.4', pos: [950, 565], edgeLabel: 'SNMP' },
     // 下侧 4 个节点（触发底边自动扇出）
     {
       id: 'fan-b1',
       label: '边缘终端-B1',
       deviceType: 'server',
       ip: '10.88.4.1',
-      pos: [410, 1140],
+      pos: [410, 925],
       edgeLabel: 'Eth1/1',
     },
     {
@@ -200,7 +201,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       label: '边缘终端-B2',
       deviceType: 'server',
       ip: '10.88.4.2',
-      pos: [590, 1140],
+      pos: [590, 925],
       edgeLabel: 'Eth1/2',
     },
     {
@@ -208,7 +209,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       label: '边缘终端-B3',
       deviceType: 'switch',
       ip: '10.88.4.3',
-      pos: [770, 1140],
+      pos: [770, 925],
       edgeLabel: 'Eth1/3',
     },
     {
@@ -216,7 +217,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       label: '边缘终端-B4',
       deviceType: 'switch',
       ip: '10.88.4.4',
-      pos: [950, 1140],
+      pos: [950, 925],
       edgeLabel: 'Eth1/4',
     },
   ];
@@ -625,7 +626,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
     styles: {
       ...base.styles,
       overrides: {
-        'grp-dc': { fill: { literal: 'rgba(56, 189, 248, 0.08)' }, stroke: { literal: '#38bdf8' } },
+        'grp-dc': { fill: { literal: 'rgba(29, 78, 216, 0.06)' }, stroke: { literal: '#2563eb' } },
         'grp-compute': { fill: { literal: 'rgba(52, 211, 153, 0.10)' }, stroke: { literal: '#34d399' } },
         'grp-storage': { fill: { literal: 'rgba(167, 139, 250, 0.10)' }, stroke: { literal: '#a78bfa' } },
         'hub-fanout-core': { stroke: { literal: '#f59e0b' }, strokeWidth: { literal: 2.4 } },
@@ -635,15 +636,15 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       [VIEW_KEY_NONE]: {
         ...baseView,
         positions: {
-          'ext-wan': [140, 180],
-          'ext-cloud': [140, 380],
-          'hub-core-gw': [430, 280],
-          'cmp-app-1': [740, 140],
-          'cmp-app-2': [740, 240],
-          'agg-access-pool': [980, 190],
-          'sto-db-1': [740, 400],
-          'agg-storage-pool': [980, 400],
-          'free-candidate': [140, 560],
+          'ext-wan': [140, 175],
+          'ext-cloud': [140, 325],
+          'hub-core-gw': [430, 260],
+          'cmp-app-1': [740, 125],
+          'cmp-app-2': [740, 235],
+          'agg-access-pool': [980, 180],
+          'sto-db-1': [740, 375],
+          'agg-storage-pool': [980, 375],
+          'free-candidate': [140, 465],
           'dr-gw': [1240, 260],
           'dr-node-1': [1240, 340],
           'dr-node-2': [1240, 420],
@@ -661,8 +662,30 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
 }
 
 export function createDemoDocumentById(id: DemoScenarioId): TopoDocument {
-  if (id === 'v3-capabilities') return createV3CapabilitiesDemoDocument();
   if (id === 'macro-constellation') return createMacroConstellationDemoDocument();
   if (id === 'macro-constellation-icon') return createMacroConstellationIconDemoDocument();
-  return id === 'advanced-features' ? createAdvancedFeaturesDemoDocument() : createItNetDemoDocument();
+  if (id === 'v3-capabilities') return applyCircularIconNodeStyle(createV3CapabilitiesDemoDocument());
+  if (id === 'advanced-features') return applyCircularIconNodeStyle(createAdvancedFeaturesDemoDocument());
+  const base = createItNetDemoDocument();
+  const baseView = base.views[VIEW_KEY_NONE]!;
+  return applyCircularIconNodeStyle({
+    ...base,
+    views: {
+      ...base.views,
+      [VIEW_KEY_NONE]: {
+        ...baseView,
+        positions: {
+          ...baseView.positions,
+          'rt-wan-01': [180, 185],
+          'fw-dmz-01': [540, 95],
+          'fw-dmz-02': [540, 280],
+          'sw-core-01': [180, 465],
+          'sw-core-02': [180, 650],
+          'srv-k8s-01': [540, 465],
+          'srv-k8s-02': [540, 650],
+          'srv-db-01': [830, 558],
+        },
+      },
+    },
+  });
 }

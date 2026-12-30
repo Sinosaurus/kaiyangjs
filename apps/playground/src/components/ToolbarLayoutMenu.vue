@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ElementId, LayoutAlgorithmName } from '@kaiyangjs/core';
 import UiIcon from '../UiIcon.vue';
+import UiSelect from './UiSelect.vue';
 import { LAYOUT_OPTIONS, type ToolbarMenuId } from '../types';
 import { SPACING_PRESETS, type SpacingPresetId } from '../composables/useGraphOperations';
 
@@ -42,7 +43,7 @@ const emit = defineEmits<{
       :class="{ active: openMenu === 'layout' }"
       @click="emit('toggle-menu', 'layout')"
     >
-      <UiIcon name="layout" :size="13" /><span>{{ t('menu.layout') }}</span>
+      <UiIcon name="layout" :size="14" /><span>{{ t('menu.layout') }}</span>
       <span v-if="selectedNodeIds.length >= 2" class="menu-badge">{{
         t('menu.selectedBadge', { n: selectedNodeIds.length })
       }}</span>▾
@@ -50,14 +51,15 @@ const emit = defineEmits<{
     <div v-if="openMenu === 'layout'" class="menu-panel menu-panel-wide">
       <div class="menu-section">{{ t('menu.layoutAlgo') }}</div>
       <div class="menu-row">
-        <select
-          :value="selectedLayout"
+        <UiSelect
+          size="sm"
+          style="flex: 1; min-width: 0"
+          :model-value="selectedLayout"
           :disabled="isReadonly"
-          class="menu-select"
-          @change="emit('update:selectedLayout', ($event.target as HTMLSelectElement).value as LayoutAlgorithmName)"
-        >
-          <option v-for="opt in LAYOUT_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-        </select>
+          :options="LAYOUT_OPTIONS"
+          :min-menu-width="196"
+          @update:model-value="emit('update:selectedLayout', $event as LayoutAlgorithmName)"
+        />
         <button
           type="button"
           class="accent"
@@ -116,7 +118,7 @@ const emit = defineEmits<{
           min="0.5"
           max="1.8"
           step="0.05"
-          style="flex: 1; accent-color: #38bdf8; cursor: pointer"
+          style="flex: 1; accent-color: var(--pg-accent); cursor: pointer"
           :title="t('menu.spacingLiveScaleTitle')"
           @input="emit('scale-spacing', Number(($event.target as HTMLInputElement).value))"
         />
@@ -139,7 +141,7 @@ const emit = defineEmits<{
           min="80"
           max="360"
           step="5"
-          style="flex: 1; accent-color: #38bdf8; cursor: pointer"
+          style="flex: 1; accent-color: var(--pg-accent); cursor: pointer"
           :title="t('menu.spacingNodeGapTitle')"
           @input="emit('update:layoutNodeGap', Number(($event.target as HTMLInputElement).value))"
         />
@@ -162,7 +164,7 @@ const emit = defineEmits<{
           min="60"
           max="280"
           step="5"
-          style="flex: 1; accent-color: #38bdf8; cursor: pointer"
+          style="flex: 1; accent-color: var(--pg-accent); cursor: pointer"
           :title="t('menu.spacingRankGapTitle')"
           @input="emit('update:layoutRankGap', Number(($event.target as HTMLInputElement).value))"
         />
@@ -238,19 +240,22 @@ const emit = defineEmits<{
       </button>
       <div class="menu-row">
         <span class="menu-label">{{ t('menu.zoneDim') }}</span>
-        <select
-          class="menu-select"
-          :value="zoneDim ?? ''"
-          @change="
-            emit('update:zoneDim', ($event.target as HTMLSelectElement).value || null);
+        <UiSelect
+          size="sm"
+          style="flex: 1; min-width: 0"
+          :model-value="zoneDim ?? ''"
+          :options="[
+            { value: '', label: t('zone.none') },
+            { value: 'securityDomain', label: t('zone.securityDomain') },
+            { value: 'subnet', label: t('zone.subnet') },
+            { value: 'deviceType', label: t('zone.deviceType') },
+          ]"
+          :min-menu-width="176"
+          @update:model-value="
+            emit('update:zoneDim', ($event as string) || null);
             emit('close-menus');
           "
-        >
-          <option value="">{{ t('zone.none') }}</option>
-          <option value="securityDomain">{{ t('zone.securityDomain') }}</option>
-          <option value="subnet">{{ t('zone.subnet') }}</option>
-          <option value="deviceType">{{ t('zone.deviceType') }}</option>
-        </select>
+        />
       </div>
     </div>
   </div>

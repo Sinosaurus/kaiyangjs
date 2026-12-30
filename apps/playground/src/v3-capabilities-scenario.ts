@@ -112,7 +112,7 @@ export function createV3CapabilitiesDemoDocument(): TopoDocument {
       {
         id: 'grp-v3-bottom',
         parentId: null,
-        label: '底部标题自动换行测试分组（单选可体验按包围盒一键绑定下方游离节点）',
+        label: '底部标题换行测试分组（支持包围盒绑定）',
         type: 'default-group',
         attrs: {
           titleStyle: { position: 'bottom', writingMode: 'horizontal-tb', wrap: true, fontSize: 12 },
@@ -135,10 +135,10 @@ export function createV3CapabilitiesDemoDocument(): TopoDocument {
           groupId: 'grp-v3-left',
           zIndex: 10,
           ports: [
-            { id: 'p-top', side: 'top', offset: 0.5, label: 'UP' },
-            { id: 'p-r1', side: 'right', offset: 0.3, label: 'GE0/1' },
-            { id: 'p-r2', side: 'right', offset: 0.7, label: 'GE0/2' },
-            { id: 'p-bot', side: 'bottom', offset: 0.5, label: 'DOWN' },
+            { id: 'p-top', side: 'top', offset: 0.5 },
+            { id: 'p-r1', side: 'right', offset: 0.3 },
+            { id: 'p-r2', side: 'right', offset: 0.7 },
+            { id: 'p-bot', side: 'bottom', offset: 0.5 },
           ],
           attrs: {
             deviceType: 'router',
@@ -179,8 +179,8 @@ export function createV3CapabilitiesDemoDocument(): TopoDocument {
           groupId: 'grp-v3-right',
           zIndex: 12,
           ports: [
-            { id: 'p-l1', side: 'left', offset: 0.3, label: 'ETH0' },
-            { id: 'p-l2', side: 'left', offset: 0.7, label: 'ETH1' },
+            { id: 'p-l1', side: 'left', offset: 0.3 },
+            { id: 'p-l2', side: 'left', offset: 0.7 },
             { id: 'p-bot', side: 'bottom', offset: 0.5 },
           ],
           attrs: {
@@ -390,7 +390,7 @@ export function createV3CapabilitiesDemoDocument(): TopoDocument {
     styles: {
       ...base.styles,
       overrides: {
-        'grp-v3-left': { fill: { literal: 'rgba(14, 165, 233, 0.08)' }, stroke: { literal: '#0ea5e9' } },
+        'grp-v3-left': { fill: { literal: 'rgba(29, 78, 216, 0.06)' }, stroke: { literal: '#1d4ed8' } },
         'grp-v3-right': { fill: { literal: 'rgba(16, 185, 129, 0.08)' }, stroke: { literal: '#10b981' } },
         'grp-v3-bottom': { fill: { literal: 'rgba(245, 158, 11, 0.08)' }, stroke: { literal: '#f59e0b' } },
       },
@@ -399,18 +399,20 @@ export function createV3CapabilitiesDemoDocument(): TopoDocument {
       [VIEW_KEY_NONE]: {
         ...baseView,
         positions: {
-          'v3-core-sw': [220, 200],
-          'v3-rot-fw': [220, 390],
-          'v3-app-1': [680, 200],
-          'v3-app-2': [680, 390],
-          'v3-edge-1': [450, 580],
-          'v3-free-align-1': [220, 740],
-          'v3-free-align-2': [470, 780],
-          'v3-free-align-3': [710, 715],
+          'v3-core-sw': [200, 185],
+          'v3-rot-fw': [200, 415],
+          'v3-app-1': [720, 185],
+          'v3-app-2': [720, 415],
+          'v3-edge-1': [460, 565],
+          'v3-free-align-1': [200, 775],
+          'v3-free-align-2': [460, 795],
+          'v3-free-align-3': [720, 755],
         },
         pinned: {},
         edgeRoutes: {},
-        groupFrames: {},
+        groupFrames: {
+          'grp-v3-bottom': { manualSize: { width: 256, height: 152 } },
+        },
         groupUi: {},
       },
     },
