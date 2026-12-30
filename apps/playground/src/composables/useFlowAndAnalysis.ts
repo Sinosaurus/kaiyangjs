@@ -59,6 +59,8 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
   const diffBaseline = shallowRef<TopoDocument | null>(null);
   const diffActive = ref(false);
   const diffSummaryText = ref('');
+  const diffResult = shallowRef<TopologyDiffResult | null>(null);
+  const showDiffPanel = ref(false);
 
   function getLegendSwatchColor(tokenOrColor: string): string {
     return (
@@ -362,14 +364,31 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     flashToast('已开启 2Hz 高频瞬态遥测（完全旁路 Undo 栈）');
   }
 
+  function requestCanvasRepaint() {
+    topoViewRef.value?.invalidateCache?.();
+    topoViewRef.value?.requestRender?.();
+  }
+
   function captureDiffBaseline() {
     const eng = engineInstance.value;
     if (!eng) return;
     diffBaseline.value = eng.serialize();
     diffActive.value = false;
     diffSummaryText.value = '';
+    diffResult.value = null;
+    showDiffPanel.value = false;
     eng.plugins.executeCommand('diff.clear', undefined);
-    flashToast('已记录当前拓扑基线，修改节点/属性后可点击「对比拓扑 Diff」');
+    requestCanvasRepaint();
+    flashToast(t('diff.toast.baselineSaved'));
+  }
+
+  function formatDiffSummary(s: TopologyDiffResult['summary']): string {
+    const parts = [`+${s.addedNodes} / ~${s.modifiedNodes} / -${s.removedNodes}`];
+    const edgeChanges = s.addedEdges + s.modifiedEdges + s.removedEdges;
+    const grpChanges = s.addedGroups + s.modifiedGroups + s.removedGroups;
+    if (edgeChanges > 0) parts.push(t('diff.summary.edgePart', { count: edgeChanges }));
+    if (grpChanges > 0) parts.push(t('diff.summary.groupPart', { count: grpChanges }));
+    return parts.join(' · ');
   }
 
   function toggleDiffCompare() {
@@ -386,14 +405,35 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     const res = eng.plugins.executeCommand<{ baseDoc: TopoDocument }, TopologyDiffResult>('diff.compare', {
       baseDoc: diffBaseline.value,
     });
+    diffResult.value = res;
     diffActive.value = true;
+    showDiffPanel.value = true;
     const s = res.summary;
-    diffSummaryText.value = `+${s.addedNodes} / ~${s.modifiedNodes} / -${s.removedNodes}`;
+    diffSummaryText.value = formatDiffSummary(s);
     revisionTick.value += 1;
+    requestCanvasRepaint();
     flashToast(
       s.totalChanges > 0
-        ? `Diff 对比完成：新增 ${s.addedNodes} / 变更 ${s.modifiedNodes} / 删除 ${s.removedNodes} 节点`
-        : '当前拓扑与基线完全一致（可增删或编辑节点后再次对比）'
+        ? t('diff.toast.resultNodes', {
+            added: s.addedNodes,
+            modified: s.modifiedNodes,
+            removed: s.removedNodes,
+          }) +
+            (s.addedEdges + s.modifiedEdges + s.removedEdges > 0
+              ? t('diff.toast.resultEdges', {
+                  added: s.addedEdges,
+                  modified: s.modifiedEdges,
+                  removed: s.removedEdges,
+                })
+              : '') +
+            (s.addedGroups + s.modifiedGroups + s.removedGroups > 0
+              ? t('diff.toast.resultGroups', {
+                  added: s.addedGroups,
+                  modified: s.modifiedGroups,
+                  removed: s.removedGroups,
+                })
+              : '')
+        : t('diff.toast.identical')
     );
   }
 
@@ -402,7 +442,37 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     eng?.plugins.executeCommand('diff.clear', undefined);
     diffActive.value = false;
     diffSummaryText.value = '';
+    diffResult.value = null;
+    showDiffPanel.value = false;
     revisionTick.value += 1;
+    requestCanvasRepaint();
+  }
+
+  function focusDiffTarget(payload: {
+    kind: 'node' | 'edge' | 'group';
+    id: ElementId;
+    status: string;
+    pos?: readonly [number, number];
+  }) {
+    const eng = engineInstance.value;
+    if (!eng) return;
+    if (payload.status !== 'removed') {
+      selectedIds.value = [payload.id];
+      if (payload.kind === 'node') {
+        topoViewRef.value?.focusNode?.(payload.id, undefined, { animate: true, durationMs: 260 });
+      }
+      requestCanvasRepaint();
+      return;
+    }
+    if (payload.pos) {
+      const metrics = topoViewRef.value?.getSceneMetrics?.();
+      if (metrics) {
+        topoViewRef.value?.setCamera?.({
+          tx: metrics.canvasWidth * 0.5 - payload.pos[0] * metrics.camera.zoom,
+          ty: metrics.canvasHeight * 0.5 - payload.pos[1] * metrics.camera.zoom,
+        });
+      }
+    }
   }
 
   let lastHoverKey = '';
@@ -553,6 +623,9 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     diffBaseline,
     diffActive,
     diffSummaryText,
+    diffResult,
+    showDiffPanel,
+    focusDiffTarget,
     getLegendSwatchColor,
     legendItems,
     toggleLegendKey,

@@ -1,5 +1,4 @@
 import type { EdgeRecord, ElementId, GroupRecord, NodeRecord, TopoDocument, Vec2 } from '../../../spec/topo-protocol';
-import type { TopoPluginDefinition } from './plugin-host';
 
 export type DiffStatus = 'added' | 'removed' | 'modified';
 
@@ -10,8 +9,16 @@ export interface ElementDiffEntry<T> {
   after?: T;
   changedFields: string[];
   geometryChanged?: boolean;
-  /** 仅在 removed 节点上保留基线中心坐标，便于画布绘制虚线幽灵轮廓 */
+  /** removed 或移动过的 modified 节点上保留基线中心坐标，便于画布绘制幽灵轮廓与位移箭头 */
   beforePosition?: Vec2;
+  /** added 或移动过的 modified 节点上保留目标中心坐标 */
+  afterPosition?: Vec2;
+  /** removed 边的基线起止节点中心坐标，便于画布绘制红色虚线幽灵连线 */
+  beforeSourcePosition?: Vec2;
+  beforeTargetPosition?: Vec2;
+  /** styles.overrides[id] 发生变化时保留前后样式快照 */
+  beforeStyle?: Record<string, unknown>;
+  afterStyle?: Record<string, unknown>;
 }
 
 export interface TopologyDiffSummary {
@@ -164,8 +171,22 @@ function diffRecordFields<T extends { attrs: Record<string, unknown> }>(
   return changed;
 }
 
+function diffStyleOverrides(
+  baseOv: Record<string, unknown> | undefined,
+  targetOv: Record<string, unknown> | undefined
+): string[] {
+  const changed: string[] = [];
+  const keys = new Set<string>([...Object.keys(baseOv ?? {}), ...Object.keys(targetOv ?? {})]);
+  for (const k of keys) {
+    if (!stableEqual(baseOv?.[k], targetOv?.[k])) {
+      changed.push(`style.${k}`);
+    }
+  }
+  return changed;
+}
+
 /**
- * 纯函数拓扑差异对比：对比基线文档与目标文档的节点、边、分组增删改及位置变化。
+ * 纯函数拓扑差异对比：对比基线文档与目标文档的节点、边、分组增删改、位置偏移及样式覆盖变化。
  */
 export function diffDocuments(
   baseDoc: TopoDocument,
@@ -178,6 +199,8 @@ export function diffDocuments(
 
   const basePositions = baseDoc.views[options?.viewKey ?? baseDoc.activeView]?.positions ?? {};
   const targetPositions = targetDoc.views[options?.viewKey ?? targetDoc.activeView]?.positions ?? {};
+  const baseOverrides = (baseDoc.styles?.overrides ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  const targetOverrides = (targetDoc.styles?.overrides ?? {}) as Record<string, Record<string, unknown> | undefined>;
 
   const nodes: ElementDiffEntry<NodeRecord>[] = [];
   const edges: ElementDiffEntry<EdgeRecord>[] = [];
@@ -198,7 +221,7 @@ export function diffDocuments(
     if (!bn) {
       addedNodes += 1;
       nodeStatusById.set(id, 'added');
-      nodes.push({ id, status: 'added', after: tn, changedFields: ['*'] });
+      nodes.push({ id, status: 'added', after: tn, changedFields: ['*'], afterPosition: targetPositions[id] });
       continue;
     }
     const changedFields = diffRecordFields(
@@ -209,6 +232,8 @@ export function diffDocuments(
     );
     const geomChanged = includeGeometry && !vec2Equal(basePositions[id], targetPositions[id], eps);
     if (geomChanged) changedFields.push('position');
+    const styleChanges = diffStyleOverrides(baseOverrides[id], targetOverrides[id]);
+    if (styleChanges.length > 0) changedFields.push(...styleChanges);
 
     if (changedFields.length > 0) {
       modifiedNodes += 1;
@@ -220,6 +245,8 @@ export function diffDocuments(
         after: tn,
         changedFields,
         geometryChanged: geomChanged,
+        ...(geomChanged ? { beforePosition: basePositions[id], afterPosition: targetPositions[id] } : {}),
+        ...(styleChanges.length > 0 ? { beforeStyle: baseOverrides[id], afterStyle: targetOverrides[id] } : {}),
       });
     }
   }
@@ -258,17 +285,33 @@ export function diffDocuments(
       EDGE_DIFF_FIELDS,
       ignoreSet
     );
+    const styleChanges = diffStyleOverrides(baseOverrides[id], targetOverrides[id]);
+    if (styleChanges.length > 0) changedFields.push(...styleChanges);
     if (changedFields.length > 0) {
       modifiedEdges += 1;
       edgeStatusById.set(id, 'modified');
-      edges.push({ id, status: 'modified', before: be, after: te, changedFields });
+      edges.push({
+        id,
+        status: 'modified',
+        before: be,
+        after: te,
+        changedFields,
+        ...(styleChanges.length > 0 ? { beforeStyle: baseOverrides[id], afterStyle: targetOverrides[id] } : {}),
+      });
     }
   }
   for (const [id, be] of baseEdges) {
     if (!targetEdges.has(id)) {
       removedEdges += 1;
       edgeStatusById.set(id, 'removed');
-      edges.push({ id, status: 'removed', before: be, changedFields: ['*'] });
+      edges.push({
+        id,
+        status: 'removed',
+        before: be,
+        changedFields: ['*'],
+        beforeSourcePosition: basePositions[be.source],
+        beforeTargetPosition: basePositions[be.target],
+      });
     }
   }
 
@@ -293,10 +336,19 @@ export function diffDocuments(
       GROUP_DIFF_FIELDS,
       ignoreSet
     );
+    const styleChanges = diffStyleOverrides(baseOverrides[id], targetOverrides[id]);
+    if (styleChanges.length > 0) changedFields.push(...styleChanges);
     if (changedFields.length > 0) {
       modifiedGroups += 1;
       groupStatusById.set(id, 'modified');
-      groups.push({ id, status: 'modified', before: bg, after: tg, changedFields });
+      groups.push({
+        id,
+        status: 'modified',
+        before: bg,
+        after: tg,
+        changedFields,
+        ...(styleChanges.length > 0 ? { beforeStyle: baseOverrides[id], afterStyle: targetOverrides[id] } : {}),
+      });
     }
   }
   for (const [id, bg] of baseGroups) {
@@ -334,138 +386,6 @@ export function diffDocuments(
         addedGroups +
         removedGroups +
         modifiedGroups,
-    },
-  };
-}
-
-export interface TopologyDiffPluginApi {
-  compare(baseDoc: TopoDocument, targetDoc?: TopoDocument, opts?: DiffDocumentsOptions): TopologyDiffResult;
-  getActiveDiff(): TopologyDiffResult | null;
-  clear(): void;
-}
-
-interface DiffCanvas2DLike {
-  save(): void;
-  restore(): void;
-  strokeStyle: string;
-  fillStyle: string;
-  lineWidth: number;
-  font: string;
-  textAlign: string;
-  setLineDash(segments: number[]): void;
-  strokeRect(x: number, y: number, w: number, h: number): void;
-  fillRect(x: number, y: number, w: number, h: number): void;
-  fillText(text: string, x: number, y: number): void;
-}
-
-/**
- * 标准拓扑差异对比微内核插件：
- * 注册 `diff.compare` / `diff.clear` 命令与 `afterNodes` 差异渲染图层（新增绿 / 变更琥珀 / 删除红虚线幽灵框）。
- */
-export function createTopologyDiffPlugin(options?: {
-  defaultNodeWidth?: number;
-  defaultNodeHeight?: number;
-}): TopoPluginDefinition<void, TopologyDiffPluginApi> {
-  const defaultW = options?.defaultNodeWidth ?? 156;
-  const defaultH = options?.defaultNodeHeight ?? 68;
-
-  return {
-    name: '@kaiyangjs/plugin-diff',
-    version: '1.0.0',
-    setup(ctx) {
-      let activeDiff: TopologyDiffResult | null = null;
-
-      const compare = (
-        baseDoc: TopoDocument,
-        targetDoc?: TopoDocument,
-        opts?: DiffDocumentsOptions
-      ): TopologyDiffResult => {
-        const engine = ctx.getEngine<{ getDocument(): TopoDocument }>();
-        const target = targetDoc ?? engine?.getDocument();
-        if (!target) {
-          throw new Error('TopologyDiffPlugin: target TopoDocument is required when engine is unbound');
-        }
-        activeDiff = diffDocuments(baseDoc, target, opts);
-        return activeDiff;
-      };
-
-      const clear = (): void => {
-        activeDiff = null;
-      };
-
-      ctx.commands.register<
-        { baseDoc: TopoDocument; targetDoc?: TopoDocument; options?: DiffDocumentsOptions },
-        TopologyDiffResult
-      >({
-        id: 'diff.compare',
-        label: 'Compare Topology Snapshots',
-        handler: (payload) => compare(payload.baseDoc, payload.targetDoc, payload.options),
-      });
-
-      ctx.commands.register<void, void>({
-        id: 'diff.clear',
-        label: 'Clear Topology Diff Overlay',
-        handler: () => clear(),
-      });
-
-      ctx.renderLayers.register({
-        id: 'topology-diff-overlay',
-        stage: 'afterNodes',
-        order: 90,
-        render: (rawCtx, frame) => {
-          if (!activeDiff || activeDiff.summary.totalChanges === 0) return;
-          const g = rawCtx as DiffCanvas2DLike;
-          const engine = ctx.getEngine<{
-            getDocument(): TopoDocument;
-            theme: { getCurrent(): { colorScheme?: 'light' | 'dark' } };
-          }>();
-          const doc = engine?.getDocument();
-          if (!doc) return;
-          const activePos = frame.nodePositions ?? doc.views[doc.activeView]?.positions ?? {};
-          const isLight = engine?.theme.getCurrent().colorScheme === 'light';
-          const colors: Record<DiffStatus, { stroke: string; badgeBg: string; tag: string }> = {
-            added: { stroke: isLight ? '#059669' : '#34D399', badgeBg: '#059669', tag: '+' },
-            modified: { stroke: isLight ? '#D97706' : '#FBBF24', badgeBg: '#D97706', tag: '~' },
-            removed: { stroke: isLight ? '#DC2626' : '#F87171', badgeBg: '#DC2626', tag: '-' },
-          };
-
-          for (const entry of activeDiff.nodes) {
-            if (entry.status === 'removed') {
-              if (frame.onlyNodeIds) continue;
-            } else {
-              if (frame.excludeNodeIds?.has(entry.id)) continue;
-              if (frame.onlyNodeIds && !frame.onlyNodeIds.has(entry.id)) continue;
-            }
-            const center = entry.status === 'removed' ? entry.beforePosition : activePos[entry.id];
-            if (!center) continue;
-            const x = center[0] - defaultW * 0.5;
-            const y = center[1] - defaultH * 0.5;
-            const pal = colors[entry.status];
-            const pad = 4;
-            g.save();
-            g.strokeStyle = pal.stroke;
-            g.lineWidth = 2.4;
-            if (entry.status === 'removed') {
-              g.setLineDash([6, 4]);
-            }
-            g.strokeRect(x - pad, y - pad, defaultW + pad * 2, defaultH + pad * 2);
-            g.setLineDash([]);
-            g.fillStyle = pal.badgeBg;
-            g.fillRect(x + defaultW - 12, y - 12, 18, 18);
-            g.fillStyle = '#FFFFFF';
-            g.font = '700 12px system-ui, sans-serif';
-            g.textAlign = 'center';
-            g.fillText(pal.tag, x + defaultW - 3, y + 1);
-            g.restore();
-          }
-        },
-      });
-
-      return {
-        compare,
-        getActiveDiff: () => activeDiff,
-        clear,
-      };
     },
   };
 }

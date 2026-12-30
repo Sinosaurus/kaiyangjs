@@ -131,6 +131,7 @@ export interface ShellBindingsDeps {
   focusNextMacroAlert: () => void;
   resetMacroView: () => void;
   clearDiffOverlay: () => void;
+  showDiffPanel?: Ref<boolean>;
   handleShowAllHidden: () => void;
   stepZoom: (factor: number) => void;
   resetZoomCenter: () => void;
@@ -421,6 +422,9 @@ export function useShellBindings(d: ShellBindingsDeps) {
     onDrillQuick: d.handleQuickDrillMacro,
     onUpdateDrillOptions: d.handleUpdateDrillOptions,
     onStopLiveTelemetry: d.toggleLiveTelemetry,
+    onToggleDiffPanel: () => {
+      if (d.showDiffPanel) d.showDiffPanel.value = !d.showDiffPanel.value;
+    },
     onClearDiff: d.clearDiffOverlay,
     onOpenVisibility: () => {
       d.showVisibilityPanel.value = true;

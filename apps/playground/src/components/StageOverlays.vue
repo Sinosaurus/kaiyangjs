@@ -76,6 +76,7 @@ const emit = defineEmits<{
   'drill-quick': [kind: 'tiny' | 'mega'];
   'update-drill-options': [patch: Partial<DrillDownOptions>];
   'stop-live-telemetry': [];
+  'toggle-diff-panel': [];
   'clear-diff': [];
   'open-visibility': [];
   'show-all-hidden': [];
@@ -226,7 +227,14 @@ const MACRO_STYLE_PRESETS: ReadonlyArray<{ id: MacroConstellationVisualStyle; la
       <button type="button" class="mode-pill-x" @click="emit('stop-live-telemetry')">{{ t('stage.stop') }}</button>
     </span>
     <span v-if="diffActive" class="mode-pill diff">
-      <UiIcon name="diff" :size="12" /> {{ t('stage.diffCompare', { text: diffSummaryText }) }}
+      <button
+        type="button"
+        class="mode-pill-link"
+        :title="t('diff.pillToggleTitle')"
+        @click="emit('toggle-diff-panel')"
+      >
+        <UiIcon name="diff" :size="12" /> {{ t('stage.diffCompare', { text: diffSummaryText }) }}
+      </button>
       <button type="button" class="mode-pill-x" @click="emit('clear-diff')">{{ t('stage.exit') }}</button>
     </span>
     <span v-if="hiddenElementsCount > 0" class="mode-pill">

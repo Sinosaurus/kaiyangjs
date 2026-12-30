@@ -440,6 +440,8 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         getSceneMetrics,
         captureRgbaSnapshot,
         exportFullGraphPng,
+        invalidateCache: invalidateC2dCache,
+        requestRender,
       })
     );
     const emitViewportChange = () => {

@@ -108,15 +108,19 @@ export {
   type LiveMetricsPatch,
 } from './live-metrics';
 export {
-  createTopologyDiffPlugin,
   diffDocuments,
   type DiffDocumentsOptions,
   type DiffStatus,
   type ElementDiffEntry,
-  type TopologyDiffPluginApi,
   type TopologyDiffResult,
   type TopologyDiffSummary,
 } from './diff';
+export {
+  createTopologyDiffPlugin,
+  type DiffStatusPalette,
+  type TopologyDiffPluginApi,
+  type TopologyDiffPluginOptions,
+} from './diff-plugin';
 export { migrateDocument, verifyDocumentRoundTrip, type MigrationResult } from './migration';
 export {
   compressDocumentGzip,

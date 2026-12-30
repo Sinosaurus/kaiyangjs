@@ -43,6 +43,13 @@ export const ZH_CN_MESSAGES = {
   'macro.atlas.sharedCategory': '其他 / 共享',
   'macro.atlas.internalMesh': '内部网格 ({count})',
   'macro.atlas.anchorSplines': '绿色锚点扇出 ({anchors} 锚点 · {nodes} 节点)',
+  'diff.field.position': '位置',
+  'diff.field.label': '名称',
+  'diff.field.style': '样式',
+  'diff.field.attrs': '属性',
+  'diff.field.count': '{count}项',
+  'diff.command.compare': '对比拓扑快照',
+  'diff.command.clear': '清除拓扑 Diff 叠层',
 } as const;
 
 export type TopoMessageKey = keyof typeof ZH_CN_MESSAGES;
@@ -90,6 +97,13 @@ export const EN_US_MESSAGES: LocaleDictionary = {
   'macro.atlas.sharedCategory': 'Shared / Other',
   'macro.atlas.internalMesh': 'Internal mesh ({count})',
   'macro.atlas.anchorSplines': 'Anchor splines ({anchors} anchors · {nodes} nodes)',
+  'diff.field.position': 'Pos',
+  'diff.field.label': 'Label',
+  'diff.field.style': 'Style',
+  'diff.field.attrs': 'Attrs',
+  'diff.field.count': '{count} fields',
+  'diff.command.compare': 'Compare Topology Snapshots',
+  'diff.command.clear': 'Clear Topology Diff Overlay',
 };
 
 export interface I18nProvider {

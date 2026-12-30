@@ -59,6 +59,7 @@ import { useShellBindings } from './composables/useShellBindings';
 
 const CollabSplitDemo = defineAsyncComponent(() => import('./CollabSplitDemo.vue'));
 const CommandPalette = defineAsyncComponent(() => import('./CommandPalette.vue'));
+const DiffInspectorPanel = defineAsyncComponent(() => import('./components/DiffInspectorPanel.vue'));
 
 const engineInstance = shallowRef<TopoEngineInstance | null>(null);
 const topoViewRef = ref<TopoViewExposed | null>(null);
@@ -160,6 +161,9 @@ const {
   diffBaseline,
   diffActive,
   diffSummaryText,
+  diffResult,
+  showDiffPanel,
+  focusDiffTarget,
   getLegendSwatchColor,
   legendItems,
   toggleLegendKey,
@@ -289,7 +293,9 @@ const engineOptions = {
   plugins: [
     createPathfinderPlugin(),
     createLegendFilterPlugin(),
-    createTopologyDiffPlugin(),
+    createTopologyDiffPlugin({
+      t: (key, params) => t(key, params),
+    }),
     tacticalPlotPlugin,
     playgroundOpsPlugin,
   ],
@@ -542,6 +548,7 @@ const { adminLeftRailBind, displayShellBind, displayConsoleBind, stageOverlaysBi
     topoViewRef.value?.fitView?.({ animate: true, durationMs: 320 });
   },
   clearDiffOverlay,
+  showDiffPanel,
   handleShowAllHidden,
   stepZoom,
   resetZoomCenter: () => topoViewRef.value?.zoomToCenter?.(1),
@@ -899,6 +906,17 @@ const { adminLeftRailBind, displayShellBind, displayConsoleBind, stageOverlaysBi
         <DisplayConsoleDrawer v-if="shellMode === 'display' && displayConsoleOpen" v-bind="displayConsoleBind" />
 
         <StageOverlays v-bind="stageOverlaysBind" />
+
+        <DiffInspectorPanel
+          v-if="diffActive && showDiffPanel"
+          :result="diffResult"
+          :light="themeId === 'light'"
+          :t="t"
+          @focus="focusDiffTarget"
+          @recapture="captureDiffBaseline"
+          @clear="clearDiffOverlay"
+          @close="showDiffPanel = false"
+        />
 
         <ContextMenu
           :state="ctxMenu"

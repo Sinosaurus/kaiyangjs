@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { BuiltinLocaleId } from '@kaiyangjs/core';
-import { createPlaygroundI18n } from './i18n';
+import { applyPlaygroundLocale, createPlaygroundI18n } from './i18n';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 import type { ContextMenuState } from './types';
 
@@ -27,14 +27,22 @@ const props = defineProps<{
 }>();
 
 const ctxI18n = createPlaygroundI18n(props.locale ?? 'zh-CN');
+const ctxI18nTick = ref(0);
+const ctxI18nUnsub = ctxI18n.onChange(() => {
+  ctxI18nTick.value += 1;
+});
+onBeforeUnmount(() => {
+  ctxI18nUnsub.dispose();
+});
 watch(
   () => props.locale,
   (next) => {
-    if (next) ctxI18n.setLocale(next);
+    if (next) void applyPlaygroundLocale(ctxI18n, next);
   }
 );
 function t(key: string, params?: Record<string, string | number>): string {
   void props.locale;
+  void ctxI18nTick.value;
   return ctxI18n.t(key, params);
 }
 

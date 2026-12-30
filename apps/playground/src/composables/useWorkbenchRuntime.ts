@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, watch, type Ref, type ShallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref, type ShallowRef } from 'vue';
 import type {
   BuiltinLocaleId,
   ElementId,
@@ -21,7 +21,7 @@ import {
 } from '@kaiyangjs/vue';
 import { DEMO_SCENARIOS, createDemoDocumentById, type DemoScenarioId } from '../demo-scenarios';
 import { installE2EBridge } from '../e2e-bridge';
-import { createPlaygroundI18n } from '../i18n';
+import { applyPlaygroundLocale, createPlaygroundI18n } from '../i18n';
 import type { ToolbarMenuId, TopoViewExposed } from '../types';
 
 export function useWorkbenchCoreHelpers(params: {
@@ -34,9 +34,16 @@ export function useWorkbenchCoreHelpers(params: {
 }) {
   const { engineInstance, selectedIds, isReadonly, revisionTick, locale, toastMessage } = params;
   const playgroundI18n = createPlaygroundI18n(locale.value);
-  watch(locale, (next) => playgroundI18n.setLocale(next));
+  const i18nTick = ref(0);
+  const i18nUnsub = playgroundI18n.onChange(() => {
+    i18nTick.value += 1;
+  });
+  watch(locale, (next) => {
+    void applyPlaygroundLocale(playgroundI18n, next);
+  });
   const t = (key: string, args?: Record<string, string | number>): string => {
     void locale.value;
+    void i18nTick.value;
     return playgroundI18n.t(key, args);
   };
   let toastTimer = 0;
@@ -49,6 +56,7 @@ export function useWorkbenchCoreHelpers(params: {
     }, 3600);
   };
   onBeforeUnmount(() => {
+    i18nUnsub.dispose();
     if (toastTimer) {
       window.clearTimeout(toastTimer);
       toastTimer = 0;

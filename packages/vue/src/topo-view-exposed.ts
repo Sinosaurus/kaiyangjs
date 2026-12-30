@@ -66,6 +66,8 @@ export interface TopoViewExposedDeps {
   getSceneMetrics: ReturnType<typeof createViewportController>['getSceneMetrics'];
   captureRgbaSnapshot: () => ReturnType<typeof captureViewportRgbaSnapshot>;
   exportFullGraphPng: (opts?: ExportFullGraphPngOptions) => Promise<TiledPngExportResult | null>;
+  invalidateCache?: () => void;
+  requestRender?: () => void;
 }
 
 export function createTopoViewExposed(deps: TopoViewExposedDeps) {
@@ -93,6 +95,8 @@ export function createTopoViewExposed(deps: TopoViewExposedDeps) {
     getSceneMetrics,
     captureRgbaSnapshot,
     exportFullGraphPng,
+    invalidateCache,
+    requestRender,
   } = deps;
 
   return {
@@ -155,5 +159,7 @@ export function createTopoViewExposed(deps: TopoViewExposedDeps) {
     getTelemetrySnapshot: () => getTelemetry().snapshot(),
     captureRgbaSnapshot,
     exportFullGraphPng,
+    invalidateCache: () => invalidateCache?.(),
+    requestRender: () => requestRender?.(),
   };
 }

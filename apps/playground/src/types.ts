@@ -84,6 +84,8 @@ export interface TopoViewExposed {
   } | null;
   worldToScreen?: (worldPt: { x: number; y: number }) => { x: number; y: number };
   getTelemetrySnapshot?: () => TelemetrySnapshot;
+  invalidateCache?: () => void;
+  requestRender?: () => void;
   captureRgbaSnapshot?: () => { width: number; height: number; rgba: Uint8Array } | null;
   copy?: (ids?: readonly ElementId[]) => boolean;
   cut?: (ids?: readonly ElementId[]) => boolean;

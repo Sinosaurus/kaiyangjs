@@ -265,6 +265,23 @@
   height: 12px;
   background: var(--pg-border);
 }
+.mode-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.mode-pill-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .mode-pill-x {
   flex-shrink: 0;
   white-space: nowrap;

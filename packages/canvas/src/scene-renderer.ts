@@ -316,11 +316,32 @@ export function renderSceneOnContext(
   const hasAfterOverlayLayers = engine.plugins.getRenderLayers('afterOverlay').length > 0;
   const hasAnyPluginLayer = hasBeforeEdgesLayers || hasAfterEdgesLayers || hasAfterNodesLayers || hasAfterOverlayLayers;
   const liveNodePositions: Record<ElementId, readonly [number, number]> = {};
+  const liveNodeBounds: Record<ElementId, { x: number; y: number; width: number; height: number }> = {};
+  const liveGroupBounds: Record<ElementId, { x: number; y: number; width: number; height: number }> = {};
+  const liveEdgePoints: Record<ElementId, ReadonlyArray<readonly [number, number]>> = {};
   if (hasAnyPluginLayer) {
     for (let i = 0; i < snapshot.nodes.length; i++) {
       const pn = snapshot.nodes[i]!;
       if (pn.isCollapsedGroup) continue;
+      liveNodeBounds[pn.id] = pn.bounds;
       liveNodePositions[pn.id] = [pn.bounds.x + pn.bounds.width * 0.5, pn.bounds.y + pn.bounds.height * 0.5];
+    }
+    const groupFrags = snapshot.vis.groupFragments;
+    for (let i = 0; i < groupFrags.length; i++) {
+      const frag = groupFrags[i]!;
+      if (!liveGroupBounds[frag.groupId]) {
+        liveGroupBounds[frag.groupId] = frag.frame;
+      }
+    }
+    for (let i = 0; i < snapshot.edges.length; i++) {
+      const pe = snapshot.edges[i]!;
+      if (pe.points.length >= 4) {
+        const pts: Array<readonly [number, number]> = [];
+        for (let j = 0; j + 1 < pe.points.length; j += 2) {
+          pts.push([pe.points[j]!, pe.points[j + 1]!]);
+        }
+        liveEdgePoints[pe.id] = pts;
+      }
     }
   }
   const pluginFrame = {
@@ -332,6 +353,9 @@ export function renderSceneOnContext(
     height: cssH,
     phase: flowPhase,
     nodePositions: liveNodePositions,
+    nodeBounds: liveNodeBounds,
+    groupBounds: liveGroupBounds,
+    edgePoints: liveEdgePoints,
     excludeNodeIds: opts.excludeNodeIds,
   };
   const runPluginRenderStage = (stage: 'beforeEdges' | 'afterEdges' | 'afterNodes' | 'afterOverlay') => {

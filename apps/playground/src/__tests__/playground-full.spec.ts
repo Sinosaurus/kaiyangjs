@@ -20,11 +20,13 @@ import {
   iconLabelBelowPack,
 } from '../macro-constellation-scenario';
 import {
+  applyPlaygroundLocale,
   createPlaygroundI18n,
-  PLAYGROUND_EN_MESSAGES,
-  PLAYGROUND_ZH_MESSAGES,
+  loadPlaygroundLocale,
   resolveInitialPlaygroundLocale,
 } from '../i18n';
+import { PLAYGROUND_EN_MESSAGES } from '../locales/en-US';
+import { PLAYGROUND_ZH_MESSAGES } from '../locales/zh-CN';
 import { useAppStageHelpers } from '../composables/useAppStageHelpers';
 import { useTacticalPlotting } from '../composables/useTacticalPlotting';
 import { useContextMenuActions } from '../composables/useContextMenuActions';
@@ -259,7 +261,8 @@ describe('playground i18n', () => {
     expect(zhKeys).toEqual(enKeys);
   });
 
-  it('switches locales, interpolates params, and falls back to raw key when missing', () => {
+  it('switches locales on demand, interpolates params, and falls back to raw key when missing', async () => {
+    await loadPlaygroundLocale('zh-CN');
     const i18n = createPlaygroundI18n('zh-CN');
     expect(i18n.getLocale()).toBe('zh-CN');
     expect(i18n.t('toolbar.focusMode')).toBe('焦点隔离');
@@ -267,7 +270,7 @@ describe('playground i18n', () => {
     expect(i18n.t('stage.macroLabel', { tier: 'L0', groups: 18 })).toBe('宏观星图 · L0 · 18 簇');
     expect(i18n.t('nonexistent.missing.key')).toBe('nonexistent.missing.key');
 
-    i18n.setLocale('en-US');
+    await applyPlaygroundLocale(i18n, 'en-US');
     expect(i18n.getLocale()).toBe('en-US');
     expect(i18n.t('toolbar.focusMode')).toBe('Focus');
     expect(i18n.t('flow.label', { cur: 2, total: 5 })).toBe('Flow 2/5');
